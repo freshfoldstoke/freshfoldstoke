@@ -24,9 +24,9 @@ const secondaryCta =
 export function Hero() {
   return (
     <section className="bg-bg">
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
-        {/* Left: copy + CTAs */}
-        <div className="text-center lg:text-left">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-16 sm:px-6 lg:pb-20 lg:pt-20">
+        {/* Copy */}
+        <div className="mx-auto max-w-3xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full bg-sage/15 px-4 py-1.5 text-sm font-semibold text-sage-dark">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             Stoke-on-Trent&apos;s trusted laundry
@@ -38,12 +38,12 @@ export function Hero() {
             Made Simple.
           </h1>
 
-          <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-navy/70 lg:mx-0">
+          <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-navy/70">
             A cleaner, smarter and more convenient laundry experience in
             Stoke-on-Trent.
           </p>
 
-          <div className="mt-9 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center lg:justify-start">
+          <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <Link href="/pricing" className={primaryCta}>
               View Prices
             </Link>
@@ -59,8 +59,9 @@ export function Hero() {
           </div>
         </div>
 
-        {/* Right: shop photo (poster keeps its own 16:9 ratio — never cropped) */}
-        <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
+        {/* Poster: full container width so the shop photo carries the hero
+            (16:9 artwork, never cropped) */}
+        <div className="relative mx-auto mt-12 w-full lg:mt-16">
           <div className="overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-navy/10">
             <Image
               src="/hero-shop.jpg"
@@ -68,13 +69,13 @@ export function Hero() {
               width={1672}
               height={941}
               priority
-              sizes="(min-width: 1024px) 33rem, (min-width: 640px) 32rem, 100vw"
+              sizes="(min-width: 1152px) 1104px, (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
               className="h-auto w-full"
             />
           </div>
 
           {/* Floating badge */}
-          <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-5 py-2 text-sm font-semibold text-navy shadow-lg ring-1 ring-navy/5 lg:left-auto lg:right-8 lg:translate-x-0">
+          <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-5 py-2 text-sm font-semibold text-navy shadow-lg ring-1 ring-navy/5 sm:bottom-5 sm:left-auto sm:right-5 sm:translate-x-0 lg:bottom-7 lg:right-7">
             Same-day service available
           </div>
         </div>

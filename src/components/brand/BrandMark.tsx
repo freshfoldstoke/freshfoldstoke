@@ -3,6 +3,13 @@ import { cn } from "@/lib/utils";
 
 type BrandMarkTone = "light" | "dark";
 
+/**
+ * `mascot` = the washing-machine sticker shown next to a live text wordmark.
+ * `lockup` = the full bubble + FRESH FOLD artwork, used on its own where there
+ * is room for it (footer), because the lettering is baked into the artwork.
+ */
+type BrandMarkVariant = "mascot" | "lockup";
+
 interface BrandMarkProps {
   /**
    * `light` = navy wordmark for light surfaces (site header, footer columns).
@@ -15,52 +22,78 @@ interface BrandMarkProps {
   size?: "sm" | "md";
   /** Set on the header mark so Next.js preloads it with the first paint. */
   priority?: boolean;
+  variant?: BrandMarkVariant;
   className?: string;
 }
 
-const tileSize: Record<NonNullable<BrandMarkProps["size"]>, string> = {
-  sm: "h-10 w-10 rounded-xl",
-  md: "h-11 w-11 rounded-2xl",
+const markSources = {
+  mascot: { src: "/logo-mark.png", width: 156, height: 240, alt: "" },
+  lockup: { src: "/logo-full.png", width: 480, height: 352, alt: "Fresh Fold Stoke" },
 };
 
-const wordmarkSize: Record<NonNullable<BrandMarkProps["size"]>, string> = {
+/** Height of the sticker itself — width follows the artwork's own ratio. */
+const markHeight = {
+  mascot: { sm: "h-11", md: "h-14" },
+  lockup: { sm: "h-16", md: "h-20" },
+};
+
+const wordmarkSize = {
   sm: "text-base",
-  md: "text-lg",
+  md: "text-xl",
 };
 
 /**
- * Brand lock-up: the Fresh Fold mascot mark plus the wordmark.
+ * Sticker treatment: no tile, no ring, just the cut-out artwork applied a
+ * couple of degrees off straight with a soft shadow, so it reads as something
+ * pressed onto the surface rather than a picture in a frame.
+ */
+const stickerTilt = "-rotate-6";
+
+const stickerShadow = {
+  light: "drop-shadow-[0_5px_9px_rgba(15,34,51,0.25)]",
+  dark: "drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]",
+};
+
+/**
+ * Brand lock-up: the Fresh Fold mascot sticker plus the wordmark.
  *
- * The mark is a square crop of the mascot (/logo-mark.png) so it stays legible
- * down to 40px; the wordmark is real text rather than baked into an image.
+ * Both PNGs are background-free cut-outs of the original artwork
+ * (see brand/LOGO.jpg), so they can sit on any surface without a white box.
  */
 export function BrandMark({
   tone = "light",
   subtitle,
   size = "md",
   priority = false,
+  variant = "mascot",
   className,
 }: BrandMarkProps) {
+  const source = markSources[variant];
+
+  const sticker = (
+    <Image
+      src={source.src}
+      alt={source.alt}
+      width={source.width}
+      height={source.height}
+      priority={priority}
+      className={cn(
+        "w-auto shrink-0 select-none",
+        markHeight[variant][size],
+        stickerTilt,
+        stickerShadow[tone],
+        variant === "lockup" && className,
+      )}
+    />
+  );
+
+  if (variant === "lockup") {
+    return sticker;
+  }
+
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
-      <span
-        className={cn(
-          "relative shrink-0 overflow-hidden ring-1",
-          tileSize[size],
-          tone === "dark"
-            ? "bg-white/95 ring-white/20"
-            : "bg-white ring-navy/10 shadow-sm",
-        )}
-      >
-        <Image
-          src="/logo-mark.png"
-          alt=""
-          width={320}
-          height={320}
-          priority={priority}
-          className="h-full w-full object-cover"
-        />
-      </span>
+      {sticker}
 
       <span className="min-w-0 leading-tight">
         <span

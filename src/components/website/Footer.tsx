@@ -11,9 +11,14 @@ export function Footer() {
             aria-label="Fresh Fold Stoke — home"
             className="inline-block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-navy"
           >
-            <BrandMark tone="dark" size="sm" />
+            <BrandMark
+              tone="dark"
+              size="md"
+              variant="lockup"
+              className="h-24"
+            />
           </Link>
-          <p className="mt-3 max-w-xs text-sm text-white/60">
+          <p className="mt-4 max-w-xs text-sm text-white/60">
             Premium laundry &amp; fold, collected and delivered across Stoke.
           </p>
         </div>
