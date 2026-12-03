@@ -59,22 +59,17 @@ export function Hero() {
           </div>
         </div>
 
-        {/* Right: shop photo */}
+        {/* Right: shop photo (poster keeps its own 16:9 ratio — never cropped) */}
         <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-2xl ring-1 ring-navy/10">
+          <div className="overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-navy/10">
             <Image
               src="/hero-shop.jpg"
-              alt="Bright, modern interior of the Fresh Fold laundrette in Stoke-on-Trent"
-              fill
+              alt="Fresh Fold Stoke – premium laundry and cleaning services, with freshly folded towels ready for collection"
+              width={1672}
+              height={941}
               priority
               sizes="(min-width: 1024px) 33rem, (min-width: 640px) 32rem, 100vw"
-              className="object-cover"
-            />
-
-            {/* Soft gradient so the floating badge stays readable */}
-            <div
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy/45 via-navy/0 to-transparent"
-              aria-hidden="true"
+              className="h-auto w-full"
             />
           </div>
 
