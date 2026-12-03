@@ -1,0 +1,54 @@
+import { z } from "zod";
+
+/**
+ * Shared validation schemas.
+ *
+ * Used by both the client forms (react-hook-form + zodResolver) and the
+ * `/api/send-enquiry` route handler, so the rules can never drift apart.
+ */
+
+const requiredText = (message: string) => z.string().trim().min(1, message);
+
+const optionalText = () => z.string().trim().optional();
+
+const emailField = z
+  .string()
+  .trim()
+  .min(1, "Please enter your email address")
+  .email("Please enter a valid email address");
+
+/** Contact page form. */
+export const contactSchema = z.object({
+  type: z.literal("contact"),
+  name: requiredText("Please enter your name"),
+  email: emailField,
+  phone: optionalText(),
+  message: z
+    .string()
+    .trim()
+    .min(10, "Please tell us a little more (at least 10 characters)"),
+});
+
+/** Commercial quote request form. */
+export const commercialSchema = z.object({
+  type: z.literal("commercial"),
+  fullName: requiredText("Please enter your full name"),
+  businessName: requiredText("Please enter your business name"),
+  telephone: requiredText("Please enter a telephone number"),
+  email: emailField,
+  postcode: requiredText("Please enter your business postcode"),
+  businessType: requiredText("Please select your type of business"),
+  weeklyVolume: optionalText(),
+  collectionRequirements: optionalText(),
+  additionalInformation: optionalText(),
+});
+
+/** Discriminated by `type` so the API route can handle both forms. */
+export const enquirySchema = z.discriminatedUnion("type", [
+  contactSchema,
+  commercialSchema,
+]);
+
+export type ContactFormValues = z.infer<typeof contactSchema>;
+export type CommercialFormValues = z.infer<typeof commercialSchema>;
+export type EnquiryPayload = z.infer<typeof enquirySchema>;
