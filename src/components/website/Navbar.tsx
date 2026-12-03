@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand/BrandMark";
 import { MapPin, Menu, X } from "lucide-react";
 
 const DIRECTIONS_URL =
@@ -33,13 +34,14 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-navy/10 bg-bg/80 backdrop-blur-md">
       <nav className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        {/* Logo (text-based, bold navy) */}
+        {/* Logo — mascot mark + wordmark */}
         <Link
           href="/"
           onClick={closeMenu}
-          className="text-xl font-bold tracking-tight text-navy"
+          aria-label="Fresh Fold Stoke — home"
+          className="shrink-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
-          Fresh Fold<span className="text-teal">.</span>
+          <BrandMark priority />
         </Link>
 
         {/* Desktop nav links */}

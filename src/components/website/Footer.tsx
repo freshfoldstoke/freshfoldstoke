@@ -1,14 +1,19 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 export function Footer() {
   return (
     <footer className="border-t border-white/10 bg-navy text-white/80">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
-          <p className="text-lg font-bold text-white">
-            FreshFold<span className="text-teal">.</span>
-          </p>
-          <p className="mt-2 max-w-xs text-sm text-white/60">
+          <Link
+            href="/"
+            aria-label="Fresh Fold Stoke — home"
+            className="inline-block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-navy"
+          >
+            <BrandMark tone="dark" size="sm" />
+          </Link>
+          <p className="mt-3 max-w-xs text-sm text-white/60">
             Premium laundry &amp; fold, collected and delivered across Stoke.
           </p>
         </div>

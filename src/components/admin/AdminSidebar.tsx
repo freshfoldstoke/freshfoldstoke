@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Droplets } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { BrandMark } from "@/components/brand/BrandMark";
 import { adminNavItems, isNavItemActive } from "./nav-items";
 import { cn } from "@/lib/utils";
 
@@ -21,17 +22,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
         onClick={onNavigate}
         className="flex items-center gap-3 border-b border-white/10 px-5 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal/15 text-teal">
-          <Droplets className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <span className="min-w-0">
-          <span className="block text-base font-bold tracking-tight">
-            Fresh Fold<span className="text-teal">.</span>
-          </span>
-          <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
-            Admin panel
-          </span>
-        </span>
+        <BrandMark tone="dark" size="sm" subtitle="Admin panel" />
       </Link>
 
       {/* Navigation */}
