@@ -63,7 +63,7 @@ export function Hero() {
         <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-2xl ring-1 ring-navy/10">
             <Image
-              src="/hero-shop.png"
+              src="/hero-shop.jpg"
               alt="Bright, modern interior of the Fresh Fold laundrette in Stoke-on-Trent"
               fill
               priority

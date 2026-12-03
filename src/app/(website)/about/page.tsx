@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 // Demo photography dropped into /public by the client. Swap the files (or these
 // entries) for the final shop photos before launch — the layout needs no changes.
+// A gallery-4.jpg can simply be appended here; the grid below reflows to 4-across.
 const galleryImages = [
   {
     src: "/gallery-1.jpg",
@@ -26,6 +27,13 @@ const galleryImages = [
     alt: "Folding area and dryer wall at Fresh Fold",
   },
 ];
+
+// Keep the row balanced whatever the photo count: 4 photos sit 4-across on
+// desktop, 3 photos sit 3-across, and anything else stacks on small screens.
+const galleryGridClass =
+  galleryImages.length === 4
+    ? "grid-cols-2 lg:grid-cols-4"
+    : "grid-cols-1 sm:grid-cols-3";
 
 export default function AboutPage() {
   return (
@@ -46,7 +54,7 @@ export default function AboutPage() {
         </div>
 
         {/* Demo gallery — real shop photography to follow. */}
-        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className={`mt-12 grid gap-4 ${galleryGridClass}`}>
           {galleryImages.map((image) => (
             <div
               key={image.src}
