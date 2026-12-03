@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Clock, Info, Mail, MapPin, Phone } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { ShowcaseSettingsCard } from "@/components/admin/ShowcaseSettingsCard";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -32,6 +33,8 @@ export default function AdminSettingsPage() {
         title="Settings"
         description="Business details used across the website and in enquiry email notifications."
       />
+
+      <ShowcaseSettingsCard />
 
       <div className="mb-5 flex items-start gap-3 rounded-2xl border border-teal/20 bg-teal/5 px-4 py-3">
         <Info

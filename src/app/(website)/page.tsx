@@ -1,5 +1,6 @@
 import { Hero } from "@/components/website/Hero";
 import { TrustBar } from "@/components/website/TrustBar";
+import { GalleryShowcase } from "@/components/website/GalleryShowcase";
 import { Services } from "@/components/website/Services";
 import { HowItWorks } from "@/components/website/HowItWorks";
 import { WhyChooseUs } from "@/components/website/WhyChooseUs";
@@ -16,25 +17,28 @@ export default function HomePage() {
       {/* Section 2 - Trust Bar */}
       <TrustBar />
 
-      {/* Section 3 - Services Overview */}
+      {/* Section 3 - Photo Showcase (auto-shuffling, toggleable in Admin → Settings) */}
+      <GalleryShowcase />
+
+      {/* Section 4 - Services Overview */}
       <Services />
 
-      {/* Section 4 - How It Works */}
+      {/* Section 5 - How It Works */}
       <HowItWorks />
 
-      {/* Section 5 - Why Choose Us */}
+      {/* Section 6 - Why Choose Us */}
       <WhyChooseUs />
 
-      {/* Section 6 - Pricing Preview */}
+      {/* Section 7 - Pricing Preview */}
       <PricingPreview />
 
-      {/* Section 7 - Testimonials */}
+      {/* Section 8 - Testimonials */}
       <Testimonials />
 
-      {/* Section 8 - Commercial Laundry */}
+      {/* Section 9 - Commercial Laundry */}
       <CommercialCTA />
 
-      {/* Section 9 - Visit Us (Contact / Map) */}
+      {/* Section 10 - Visit Us (Contact / Map) */}
       <VisitUs />
     </>
   );
