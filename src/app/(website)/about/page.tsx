@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Camera } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 export const metadata: Metadata = {
@@ -9,14 +10,21 @@ export const metadata: Metadata = {
     "Located in Smallthorne, Stoke-on-Trent, Fresh Fold is a modern, premium laundrette designed to make your life easier.",
 };
 
-// TODO: replace these placeholders with real shop photography.
-const gallerySlots = [
-  "Shop front",
-  "Washing machines",
-  "Dryer wall",
-  "Folding area",
-  "Detergent shelf",
-  "Duvet drum",
+// Demo photography dropped into /public by the client. Swap the files (or these
+// entries) for the final shop photos before launch — the layout needs no changes.
+const galleryImages = [
+  {
+    src: "/gallery-1.jpg",
+    alt: "Fresh Fold shop front in Smallthorne, Stoke-on-Trent",
+  },
+  {
+    src: "/gallery-2.jpg",
+    alt: "High-capacity washing machines inside the Fresh Fold laundrette",
+  },
+  {
+    src: "/gallery-3.jpg",
+    alt: "Folding area and dryer wall at Fresh Fold",
+  },
 ];
 
 export default function AboutPage() {
@@ -37,17 +45,20 @@ export default function AboutPage() {
           </p>
         </div>
 
-        {/* Gallery placeholders — swap for real photos before launch. */}
-        <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {gallerySlots.map((slot) => (
+        {/* Demo gallery — real shop photography to follow. */}
+        <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {galleryImages.map((image) => (
             <div
-              key={slot}
-              className="flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-navy/15 bg-white text-navy/30"
+              key={image.src}
+              className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-navy/5 shadow-sm ring-1 ring-navy/5"
             >
-              <Camera className="h-6 w-6" aria-hidden="true" />
-              <span className="px-2 text-center text-xs font-medium">
-                {slot} — photo coming soon
-              </span>
+              <Image
+                src={image.src}
+                alt={image.alt}
+                fill
+                sizes="(min-width: 640px) 33vw, 100vw"
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+              />
             </div>
           ))}
         </div>

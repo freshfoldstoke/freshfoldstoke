@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Sparkles } from "lucide-react";
 
@@ -58,23 +59,23 @@ export function Hero() {
           </div>
         </div>
 
-        {/* Right: premium placeholder (replace with a real shop photo later) */}
+        {/* Right: shop photo */}
         <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
-          <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-[2rem] bg-gradient-to-br from-navy via-navy-light to-teal shadow-2xl">
-            {/* Decorative glows */}
-            <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
-            <div className="pointer-events-none absolute -bottom-16 -left-10 h-56 w-56 rounded-full bg-teal/30 blur-3xl" />
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-2xl ring-1 ring-navy/10">
+            <Image
+              src="/hero-shop.png"
+              alt="Bright, modern interior of the Fresh Fold laundrette in Stoke-on-Trent"
+              fill
+              priority
+              sizes="(min-width: 1024px) 33rem, (min-width: 640px) 32rem, 100vw"
+              className="object-cover"
+            />
 
-            <div className="relative z-10 flex flex-col items-center gap-3 px-6 text-center text-white">
-              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
-                <Sparkles className="h-8 w-8" aria-hidden="true" />
-              </span>
-              <p className="text-base font-semibold">Shop photo coming soon</p>
-              <p className="max-w-[16rem] text-sm text-white/70">
-                This space is reserved for a real photo of our Stoke-on-Trent
-                shop.
-              </p>
-            </div>
+            {/* Soft gradient so the floating badge stays readable */}
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy/45 via-navy/0 to-transparent"
+              aria-hidden="true"
+            />
           </div>
 
           {/* Floating badge */}
