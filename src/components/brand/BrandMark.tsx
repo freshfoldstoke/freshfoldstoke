@@ -4,11 +4,12 @@ import { cn } from "@/lib/utils";
 type BrandMarkTone = "light" | "dark";
 
 /**
- * `mascot` = the washing-machine sticker shown next to a live text wordmark.
- * `lockup` = the full bubble + FRESH FOLD artwork, used on its own where there
- * is room for it (footer), because the lettering is baked into the artwork.
+ * `mascot`   = the washing-machine sticker shown next to a live text wordmark.
+ * `lockup`   = the full bubble + FRESH FOLD artwork, shown whole where there is
+ *              room for it (hero, footer) because the lettering is baked in.
+ * `wordmark` = the "Fresh Fold." text on its own (site header).
  */
-type BrandMarkVariant = "mascot" | "lockup";
+type BrandMarkVariant = "mascot" | "lockup" | "wordmark";
 
 interface BrandMarkProps {
   /**
@@ -18,9 +19,9 @@ interface BrandMarkProps {
   tone?: BrandMarkTone;
   /** Optional line under the wordmark, e.g. "Admin panel". */
   subtitle?: string;
-  /** `md` for the site header, `sm` for tight spaces such as the admin sidebar. */
-  size?: "sm" | "md";
-  /** Set on the header mark so Next.js preloads it with the first paint. */
+  /** `lg` for the hero lock-up, `md` for the site header, `sm` for the admin sidebar. */
+  size?: "sm" | "md" | "lg";
+  /** Set on the hero lock-up so Next.js preloads it with the first paint. */
   priority?: boolean;
   variant?: BrandMarkVariant;
   className?: string;
@@ -33,21 +34,26 @@ const markSources = {
 
 /** Height of the sticker itself — width follows the artwork's own ratio. */
 const markHeight = {
-  mascot: { sm: "h-11", md: "h-14" },
-  lockup: { sm: "h-16", md: "h-20" },
+  mascot: { sm: "h-11", md: "h-12", lg: "h-14" },
+  lockup: { sm: "h-16", md: "h-20", lg: "h-28" },
 };
 
 const wordmarkSize = {
   sm: "text-base",
   md: "text-xl",
+  lg: "text-2xl",
 };
 
 /**
- * Sticker treatment: no tile, no ring, just the cut-out artwork applied a
- * couple of degrees off straight with a soft shadow, so it reads as something
- * pressed onto the surface rather than a picture in a frame.
+ * Sticker treatment: no tile, no ring, just the cut-out artwork with a soft
+ * shadow, so it reads as something pressed onto the surface rather than a
+ * picture in a frame. The mascot sits a couple of degrees off straight; the
+ * full lock-up stays level so its baked-in lettering stays level too.
  */
-const stickerTilt = "-rotate-6";
+const stickerTilt = {
+  mascot: "-rotate-6",
+  lockup: "rotate-0",
+};
 
 const stickerShadow = {
   light: "drop-shadow-[0_5px_9px_rgba(15,34,51,0.25)]",
@@ -68,6 +74,39 @@ export function BrandMark({
   variant = "mascot",
   className,
 }: BrandMarkProps) {
+  const wordmark = (
+    <span className="min-w-0 leading-tight">
+      <span
+        className={cn(
+          "block font-bold tracking-tight",
+          wordmarkSize[size],
+          tone === "dark" ? "text-white" : "text-navy",
+        )}
+      >
+        Fresh Fold<span className="text-teal">.</span>
+      </span>
+
+      {subtitle ? (
+        <span
+          className={cn(
+            "mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.2em]",
+            tone === "dark" ? "text-white/45" : "text-navy/45",
+          )}
+        >
+          {subtitle}
+        </span>
+      ) : null}
+    </span>
+  );
+
+  if (variant === "wordmark") {
+    return (
+      <span className={cn("inline-flex items-center", className)}>
+        {wordmark}
+      </span>
+    );
+  }
+
   const source = markSources[variant];
 
   const sticker = (
@@ -80,7 +119,7 @@ export function BrandMark({
       className={cn(
         "w-auto shrink-0 select-none",
         markHeight[variant][size],
-        stickerTilt,
+        stickerTilt[variant],
         stickerShadow[tone],
         variant === "lockup" && className,
       )}
@@ -94,24 +133,7 @@ export function BrandMark({
   return (
     <span className={cn("flex items-center gap-2.5", className)}>
       {sticker}
-
-      <span className="min-w-0 leading-tight">
-        <span
-          className={cn(
-            "block font-bold tracking-tight",
-            wordmarkSize[size],
-            tone === "dark" ? "text-white" : "text-navy",
-          )}
-        >
-          Fresh Fold<span className="text-teal">.</span>
-        </span>
-
-        {subtitle ? (
-          <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
-            {subtitle}
-          </span>
-        ) : null}
-      </span>
+      {wordmark}
     </span>
   );
 }

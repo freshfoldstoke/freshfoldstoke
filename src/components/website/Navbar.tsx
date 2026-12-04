@@ -34,14 +34,14 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-navy/10 bg-bg/80 backdrop-blur-md">
       <nav className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        {/* Logo — mascot mark + wordmark */}
+        {/* Logo — wordmark only; the full cut-out logo sits at the top of the hero */}
         <Link
           href="/"
           onClick={closeMenu}
           aria-label="Fresh Fold Stoke — home"
           className="shrink-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
-          <BrandMark priority />
+          <BrandMark variant="wordmark" />
         </Link>
 
         {/* Desktop nav links */}

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Sparkles } from "lucide-react";
+import { BrandMark } from "@/components/brand/BrandMark";
 
 const DIRECTIONS_URL =
   "https://www.google.com/maps/search/?api=1&query=FreshFold+Laundry+Stoke-on-Trent";
@@ -24,26 +25,37 @@ const secondaryCta =
 export function Hero() {
   return (
     <section className="bg-bg">
-      <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-16 sm:px-6 lg:pb-20 lg:pt-20">
-        {/* Copy */}
-        <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full bg-sage/15 px-4 py-1.5 text-sm font-semibold text-sage-dark">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-14 lg:py-16">
+        {/* Left: logo, then copy + CTAs */}
+        <div className="text-center lg:text-left">
+          {/* Full cut-out logo, shown whole — sits under the navbar rule and
+              above the trust pill */}
+          <div className="flex justify-center lg:justify-start">
+            <BrandMark
+              variant="lockup"
+              size="lg"
+              priority
+              className="h-20 sm:h-24 lg:h-28"
+            />
+          </div>
+
+          <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-sage/15 px-4 py-1.5 text-sm font-semibold text-sage-dark">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             Stoke-on-Trent&apos;s trusted laundry
           </span>
 
-          <h1 className="mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight text-navy sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-navy sm:text-5xl lg:text-[3.25rem]">
             Fresh Laundry.
             <br />
             Made Simple.
           </h1>
 
-          <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-navy/70">
+          <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-navy/70 lg:mx-0">
             A cleaner, smarter and more convenient laundry experience in
             Stoke-on-Trent.
           </p>
 
-          <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+          <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center lg:justify-start">
             <Link href="/pricing" className={primaryCta}>
               View Prices
             </Link>
@@ -59,23 +71,20 @@ export function Hero() {
           </div>
         </div>
 
-        {/* Poster: full container width so the shop photo carries the hero
-            (16:9 artwork, never cropped) */}
-        <div className="relative mx-auto mt-12 w-full lg:mt-16">
-          <div className="overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-navy/10">
-            <Image
-              src="/hero-shop.jpg"
-              alt="Fresh Fold Stoke – premium laundry and cleaning services, with freshly folded towels ready for collection"
-              width={1672}
-              height={941}
-              priority
-              sizes="(min-width: 1152px) 1104px, (min-width: 640px) calc(100vw - 3rem), calc(100vw - 2rem)"
-              className="h-auto w-full"
-            />
-          </div>
+        {/* Right: shop poster, no frame — just the photo with soft corners */}
+        <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
+          <Image
+            src="/hero-shop.jpg"
+            alt="Fresh Fold Stoke – premium laundry and cleaning services, with freshly folded towels ready for collection"
+            width={1672}
+            height={941}
+            priority
+            sizes="(min-width: 1024px) 40rem, (min-width: 640px) 36rem, 100vw"
+            className="h-auto w-full rounded-3xl shadow-lg shadow-navy/10"
+          />
 
           {/* Floating badge */}
-          <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-5 py-2 text-sm font-semibold text-navy shadow-lg ring-1 ring-navy/5 sm:bottom-5 sm:left-auto sm:right-5 sm:translate-x-0 lg:bottom-7 lg:right-7">
+          <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-5 py-2 text-sm font-semibold text-navy shadow-lg ring-1 ring-navy/5 sm:bottom-5 sm:left-auto sm:right-5 sm:translate-x-0 lg:bottom-6 lg:right-6">
             Same-day service available
           </div>
         </div>
