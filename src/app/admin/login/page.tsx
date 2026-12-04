@@ -10,13 +10,34 @@ export const metadata: Metadata = {
 };
 
 /**
+ * The screen reads the `?error=` code, so it renders on demand instead of being
+ * prerendered — a sign-in page gains nothing from a static shell.
+ */
+export const instant = false;
+
+/** Messages for the `?error=` codes set by `/api/admin/login`. */
+const ERROR_MESSAGES: Record<string, string> = {
+  invalid:
+    "Those details were not recognised. Check the email and password, then try again.",
+  missing: "Enter your email address and password.",
+  config: "Sign-in is not available yet. Please contact the site administrator.",
+};
+
+/**
  * Sign-in screen for the admin panel.
  *
  * Lives outside the `(panel)` route group so it renders without the sidebar.
- * `src/proxy.ts` bounces signed-in visitors straight to `/admin`, so a
- * successful submit only needs a client-side redirect.
+ * The form posts to `/api/admin/login`, which signs in on the server and
+ * redirects to `/admin`; a failure comes back here as `?error=<reason>`.
+ * `src/proxy.ts` bounces signed-in visitors straight to `/admin`.
  */
-export default function AdminLoginPage() {
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-cream px-4 py-12">
       <div className="w-full max-w-sm">
@@ -30,7 +51,9 @@ export default function AdminLoginPage() {
             Use the email address and password set up for Fresh Fold staff.
           </p>
 
-          <LoginForm />
+          <LoginForm
+            error={error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES.config) : null}
+          />
 
           <p className="mt-5 flex items-start gap-2 rounded-xl bg-navy/[0.03] px-3 py-2.5 text-xs leading-relaxed text-navy/55">
             <ShieldCheck

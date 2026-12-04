@@ -9,7 +9,7 @@ import { Resend } from "resend";
 
 const PLACEHOLDER_API_KEY = "re_your_api_key_here";
 
-const DEFAULT_TO_EMAIL = "ukfreshfold@gmail.com";
+const DEFAULT_TO_EMAIL = "freshfoldstoke@gmail.com";
 const DEFAULT_FROM_EMAIL = "Fresh Fold Stoke <onboarding@resend.dev>";
 const DEFAULT_SITE_URL = "http://localhost:3000";
 

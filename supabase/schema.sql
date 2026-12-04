@@ -333,7 +333,7 @@ insert into public.site_settings (key, value)
 values
   ('business_name',  'Fresh Fold'),
   ('phone',          '01782 000000'),
-  ('email',          'ukfreshfold@gmail.com'),
+  ('email',          'freshfoldstoke@gmail.com'),
   ('address',        'Fresh Fold Laundrette, 123 High Street, Stoke-on-Trent, ST1 1AA'),
   ('parking',        'Free customer parking is available on site.'),
   ('opening_hours',  'Mon–Fri 7:00am – 8:00pm · Sat 7:00am – 7:00pm · Sun 9:00am – 5:00pm'),

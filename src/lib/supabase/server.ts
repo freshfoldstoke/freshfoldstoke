@@ -6,8 +6,9 @@ import { getSupabaseAnonKey, getSupabaseUrl } from "./config";
 /**
  * Cookie-bound Supabase client for Server Components and Server Actions.
  *
- * Reads the session written by the browser (login form) so server code can ask
- * "who is signed in?". Returns `null` when the project is not configured yet.
+ * The session cookie is written by the `signInAdmin` Server Action and
+ * refreshed by `src/proxy.ts`, so server code can always ask "who is signed
+ * in?". Returns `null` when the project is not configured yet.
  */
 export async function createSupabaseServerClient(): Promise<SupabaseClient | null> {
   const url = getSupabaseUrl();

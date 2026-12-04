@@ -1,36 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useFormStatus } from "react-dom";
 import { Loader2, LogOut, Menu } from "lucide-react";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 /**
  * Admin top bar: mobile menu toggle, panel title and sign-out.
  *
- * Sign-out clears the Supabase session cookie (through the browser client) and
- * returns to `/admin/login`, which `src/proxy.ts` will then let through.
+ * Sign-out posts to `/api/admin/logout`, which clears the Supabase session
+ * cookie on the server before redirecting to `/admin/login`.
  */
+function SignOutButton() {
+  const { pending } = useFormStatus();
+
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-navy/15 px-4 text-sm font-semibold text-navy/70 transition-colors hover:border-navy/30 hover:bg-navy/5 hover:text-navy disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+    >
+      {pending ? (
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+      ) : (
+        <LogOut className="h-4 w-4" aria-hidden="true" />
+      )}
+      {pending ? "Signing out…" : "Sign out"}
+    </button>
+  );
+}
+
 export function AdminTopbar({ onMenuClick }: { onMenuClick: () => void }) {
-  const router = useRouter();
-  const [isSigningOut, setIsSigningOut] = useState(false);
-
-  async function handleSignOut() {
-    setIsSigningOut(true);
-
-    const supabase = getSupabaseBrowserClient();
-
-    if (supabase) {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error("[admin] Could not sign out:", error);
-      }
-    }
-
-    router.replace("/admin/login");
-    router.refresh();
-  }
-
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-navy/10 bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-10">
       <div className="flex min-w-0 items-center gap-3">
@@ -67,19 +65,9 @@ export function AdminTopbar({ onMenuClick }: { onMenuClick: () => void }) {
           FF
         </span>
 
-        <button
-          type="button"
-          onClick={handleSignOut}
-          disabled={isSigningOut}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-navy/15 px-4 text-sm font-semibold text-navy/70 transition-colors hover:border-navy/30 hover:bg-navy/5 hover:text-navy disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal"
-        >
-          {isSigningOut ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-          )}
-          {isSigningOut ? "Signing out…" : "Sign out"}
-        </button>
+        <form action="/api/admin/logout" method="post">
+          <SignOutButton />
+        </form>
       </div>
     </header>
   );
