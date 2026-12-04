@@ -1,7 +1,18 @@
 import Link from "next/link";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { toPhoneHref } from "@/lib/data";
+import type { SiteSettings } from "@/lib/queries";
 
-export function Footer() {
+/**
+ * Website footer. Business details come from the `site_settings` table (via the
+ * website layout) so the client can update them in Admin → Settings.
+ */
+export function Footer({ settings }: { settings: SiteSettings }) {
+  const phone = settings.phone?.trim();
+  const email = settings.email?.trim();
+  const address = settings.address?.trim();
+
   return (
     <footer className="border-t border-white/10 bg-navy text-white/80">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
@@ -73,14 +84,46 @@ export function Footer() {
                 Get in touch
               </Link>
             </li>
-            <li>Stoke-on-Trent, UK</li>
-            <li>Mon–Sat, 7am–7pm</li>
+
+            {phone ? (
+              <li>
+                <a
+                  href={toPhoneHref(phone)}
+                  className="inline-flex items-center gap-2 hover:text-teal"
+                >
+                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                  {phone}
+                </a>
+              </li>
+            ) : null}
+
+            {email ? (
+              <li>
+                <a
+                  href={`mailto:${email}`}
+                  className="inline-flex items-center gap-2 break-all hover:text-teal"
+                >
+                  <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {email}
+                </a>
+              </li>
+            ) : null}
+
+            {address ? (
+              <li className="flex items-start gap-2">
+                <MapPin
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <span>{address}</span>
+              </li>
+            ) : null}
           </ul>
         </div>
       </div>
 
       <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">
-        © FreshFold Stoke. All rights reserved.
+        © {settings.business_name || "Fresh Fold Stoke"}. All rights reserved.
       </div>
     </footer>
   );

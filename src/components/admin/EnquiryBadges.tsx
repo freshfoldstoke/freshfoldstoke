@@ -4,7 +4,7 @@ import {
   typeMeta,
   type EnquiryStatus,
   type EnquiryType,
-} from "@/lib/admin-data";
+} from "@/lib/data";
 
 const badgeBase =
   "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap";

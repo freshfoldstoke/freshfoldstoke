@@ -3,10 +3,9 @@ import Link from "next/link";
 import { MapPin, Sparkles } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { containerRail } from "@/lib/layout";
+import { getSiteSettings } from "@/lib/queries";
+import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
-
-const DIRECTIONS_URL =
-  "https://www.google.com/maps/search/?api=1&query=FreshFold+Laundry+Stoke-on-Trent";
 
 const primaryCta =
   "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-teal px-8 " +
@@ -24,7 +23,11 @@ const secondaryCta =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
-export function Hero() {
+export async function Hero() {
+  const settings = await getSiteSettings();
+  // Business details come from the `site_settings` table (Admin → Settings).
+  const directionsUrl = settings.directions_url?.trim() || site.directionsUrl;
+
   return (
     <section className="bg-bg">
       {/* Same rail as the navbar: the poster's right edge and the navbar's
@@ -74,7 +77,7 @@ export function Hero() {
               View Prices
             </Link>
             <a
-              href={DIRECTIONS_URL}
+              href={directionsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={cn(secondaryCta, "sm:flex-1 lg:flex-none")}

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Info, Tags } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { mockPricingRows } from "@/lib/admin-data";
+import { formatPrice } from "@/lib/data";
+import { getAdminPricing } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: "Pricing | Fresh Fold Admin",
@@ -13,22 +15,39 @@ export default function AdminPricingPage() {
       <AdminPageHeader
         eyebrow="Content"
         title="Pricing"
-        description="The price list shown on the public pricing page. Values stay as £TBC until the client confirms them."
+        description="The price list shown on the public pricing page. Rows without a confirmed price display as £TBC on the website."
       />
 
-      <div className="mb-5 flex items-start gap-3 rounded-2xl border border-teal/20 bg-teal/5 px-4 py-3">
-        <Info
-          className="mt-0.5 h-4 w-4 shrink-0 text-teal"
-          aria-hidden="true"
-        />
-        <p className="text-sm leading-relaxed text-navy/70">
-          <span className="font-semibold text-navy">
-            Management panel coming soon.
-          </span>{" "}
-          Editing will be enabled once Supabase is connected — this table is a
-          read-only preview of how the price list will be managed.
-        </p>
-      </div>
+      <Suspense fallback={<PricingSkeleton />}>
+        <PricingContent />
+      </Suspense>
+    </>
+  );
+}
+
+async function PricingContent() {
+  const { rows, source } = await getAdminPricing();
+  const confirmed = rows.filter((row) => row.price_pence !== null).length;
+
+  return (
+    <>
+      {source === "sample" ? (
+        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <Info
+            className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+            aria-hidden="true"
+          />
+          <p className="text-sm leading-relaxed text-navy/70">
+            <span className="font-semibold text-navy">Showing sample rows.</span>{" "}
+            Supabase is not configured or unreachable, so this is the fallback
+            price list from{" "}
+            <code className="rounded bg-white px-1.5 py-0.5 text-xs text-navy/70">
+              src/lib/data.ts
+            </code>
+            .
+          </p>
+        </div>
+      ) : null}
 
       <div className="overflow-hidden rounded-2xl border border-navy/5 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy/5 px-5 py-4">
@@ -37,7 +56,7 @@ export default function AdminPricingPage() {
               Price List
             </h2>
             <p className="mt-0.5 text-xs text-navy/50">
-              {mockPricingRows.length} rows · public pricing page
+              {rows.length} rows · {confirmed} with a confirmed price
             </p>
           </div>
 
@@ -68,7 +87,7 @@ export default function AdminPricingPage() {
                   Price
                 </th>
                 <th scope="col" className="px-5 py-3">
-                  Note
+                  Visibility
                 </th>
                 <th scope="col" className="px-5 py-3 text-right">
                   Action
@@ -76,29 +95,36 @@ export default function AdminPricingPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-navy/5">
-              {mockPricingRows.map((row) => (
-                <tr
-                  key={row.id}
-                  className="transition-colors hover:bg-navy/[0.02]"
-                >
+              {rows.map((row) => (
+                <tr key={row.id} className="transition-colors hover:bg-navy/[0.02]">
                   <th
                     scope="row"
                     className="px-5 py-4 text-left text-sm font-semibold text-navy"
                   >
-                    {row.service}
+                    {row.service_name}
                   </th>
                   <td className="px-5 py-4 text-sm text-navy/70">
-                    {row.capacity}
+                    {row.capacity ?? "—"}
                   </td>
                   <td className="px-5 py-4 text-sm font-bold text-navy">
-                    {row.price}
+                    {formatPrice(row.price_pence)}
                   </td>
-                  <td className="px-5 py-4 text-xs text-navy/45">{row.note}</td>
+                  <td className="px-5 py-4">
+                    <span
+                      className={
+                        row.is_active
+                          ? "inline-flex items-center rounded-full bg-sage/15 px-2.5 py-1 text-xs font-semibold text-sage-dark"
+                          : "inline-flex items-center rounded-full bg-navy/5 px-2.5 py-1 text-xs font-semibold text-navy/55"
+                      }
+                    >
+                      {row.is_active ? "Published" : "Hidden"}
+                    </span>
+                  </td>
                   <td className="px-5 py-4 text-right">
                     <button
                       type="button"
                       disabled
-                      aria-label={`Edit ${row.service} (${row.capacity}) — coming soon`}
+                      aria-label={`Edit ${row.service_name} (${row.capacity ?? "no capacity"}) — coming soon`}
                       className="inline-flex items-center rounded-full border border-navy/10 px-3 py-1.5 text-xs font-semibold text-navy/35"
                     >
                       Edit
@@ -112,9 +138,20 @@ export default function AdminPricingPage() {
       </div>
 
       <p className="mt-4 text-xs text-navy/40">
-        These rows match the public pricing page. Once live, changes saved here
-        will be reflected on the website immediately.
+        These rows feed the public pricing page and the pricing preview on the
+        home page. Editing will be enabled in the next phase.
       </p>
     </>
+  );
+}
+
+/** Suspense fallback while the price list loads. */
+function PricingSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading price list"
+      className="h-96 animate-pulse rounded-2xl border border-navy/5 bg-white shadow-sm"
+    />
   );
 }

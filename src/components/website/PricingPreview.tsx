@@ -1,14 +1,9 @@
 import Link from "next/link";
-import { Bed, Layers, WashingMachine, Wind } from "lucide-react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Card } from "@/components/ui/Card";
-
-const plans = [
-  { icon: WashingMachine, name: "Wash", price: "£TBC", note: "per wash cycle" },
-  { icon: Wind, name: "Dry", price: "£TBC", note: "per dry cycle" },
-  { icon: Layers, name: "Large Load", price: "£TBC", note: "extra-large drum" },
-  { icon: Bed, name: "Duvet", price: "£TBC", note: "duvets & bedding" },
-];
+import { formatPrice } from "@/lib/data";
+import { getPricing } from "@/lib/queries";
+import { resolvePricingIcon } from "@/lib/service-icons";
 
 const cardCta =
   "inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-teal px-5 " +
@@ -20,9 +15,16 @@ const cardCta =
 
 /**
  * Section 6 - Pricing Preview.
- * Four cards with placeholder prices (£TBC) linking to the full pricing page.
+ *
+ * The first four rows of the price list (Admin → Pricing) as cards, linking to
+ * the full pricing page. A row without a confirmed price renders as £TBC.
  */
-export function PricingPreview() {
+export async function PricingPreview() {
+  const pricing = await getPricing();
+  const featured = pricing.slice(0, 4);
+
+  if (featured.length === 0) return null;
+
   return (
     <section className="bg-bg">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
@@ -33,31 +35,37 @@ export function PricingPreview() {
         />
 
         <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {plans.map(({ icon: Icon, name, price, note }) => (
-            <Card
-              key={name}
-              className="flex h-full flex-col items-center text-center transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal/10 text-teal">
-                <Icon className="h-6 w-6" aria-hidden="true" />
-              </span>
+          {featured.map((row) => {
+            const Icon = resolvePricingIcon(row.service_name);
 
-              <h3 className="mt-5 text-lg font-bold text-navy">{name}</h3>
+            return (
+              <Card
+                key={row.id}
+                className="flex h-full flex-col items-center text-center transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-lg"
+              >
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal/10 text-teal">
+                  <Icon className="h-6 w-6" aria-hidden="true" />
+                </span>
 
-              <p className="mt-3 text-3xl font-extrabold tracking-tight text-navy">
-                {price}
-              </p>
-              <p className="mt-1 text-xs font-medium uppercase tracking-wide text-navy/50">
-                {note}
-              </p>
+                <h3 className="mt-5 text-lg font-bold text-navy">
+                  {row.service_name}
+                </h3>
 
-              <div className="mt-auto w-full pt-6">
-                <Link href="/pricing" className={cardCta}>
-                  View Full Pricing
-                </Link>
-              </div>
-            </Card>
-          ))}
+                <p className="mt-3 text-3xl font-extrabold tracking-tight text-navy">
+                  {formatPrice(row.price_pence)}
+                </p>
+                <p className="mt-1 text-xs font-medium uppercase tracking-wide text-navy/50">
+                  {row.capacity ?? "per cycle"}
+                </p>
+
+                <div className="mt-auto w-full pt-6">
+                  <Link href="/pricing" className={cardCta}>
+                    View Full Pricing
+                  </Link>
+                </div>
+              </Card>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -1,6 +1,8 @@
 import { Car, Clock, MapPin, Navigation, Phone } from "lucide-react";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Card } from "@/components/ui/Card";
+import { parseOpeningHours, toPhoneHref } from "@/lib/data";
+import { getSiteSettings } from "@/lib/queries";
 import { site } from "@/lib/site";
 
 const primaryCta =
@@ -38,8 +40,19 @@ function WhatsAppIcon({ className }: { className?: string }) {
  * Section 9 - Visit Us.
  * Two columns: shop details (address, hours, phone, parking) and a map
  * placeholder, followed by Get Directions / WhatsApp buttons.
+ *
+ * Every business detail comes from the `site_settings` table; the WhatsApp link
+ * stays in `src/lib/site.ts` because it is not stored in the database.
  */
-export function VisitUs() {
+export async function VisitUs() {
+  const settings = await getSiteSettings();
+
+  const address = settings.address?.trim() || site.address.lines.join(", ");
+  const phone = settings.phone?.trim() || site.phone.display;
+  const parking = settings.parking?.trim() || site.parking;
+  const directionsUrl = settings.directions_url?.trim() || site.directionsUrl;
+  const openingHours = parseOpeningHours(settings.opening_hours);
+
   return (
     <section id="visit-us" className="bg-bg">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
@@ -61,11 +74,7 @@ export function VisitUs() {
                   Address
                 </h3>
                 <address className="mt-1 text-sm not-italic leading-relaxed text-navy">
-                  {site.address.lines.map((line) => (
-                    <span key={line} className="block">
-                      {line}
-                    </span>
-                  ))}
+                  <span className="block whitespace-pre-line">{address}</span>
                 </address>
               </div>
             </Card>
@@ -78,7 +87,7 @@ export function VisitUs() {
                   Opening Hours
                 </h3>
                 <ul className="mt-2 space-y-1.5 text-sm">
-                  {site.hours.map(({ day, time }) => (
+                  {openingHours.map(({ day, time }) => (
                     <li
                       key={day}
                       className="flex items-center justify-between gap-4"
@@ -101,10 +110,10 @@ export function VisitUs() {
                   Phone
                 </h3>
                 <a
-                  href={site.phone.href}
+                  href={toPhoneHref(phone)}
                   className="mt-1 inline-block text-sm font-medium text-navy transition-colors hover:text-teal"
                 >
-                  {site.phone.display}
+                  {phone}
                 </a>
               </div>
             </Card>
@@ -118,7 +127,7 @@ export function VisitUs() {
                   Parking
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-navy">
-                  {site.parking}
+                  {parking}
                 </p>
               </div>
             </Card>
@@ -142,7 +151,7 @@ export function VisitUs() {
         {/* Actions */}
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row sm:items-center">
           <a
-            href={site.directionsUrl}
+            href={directionsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={primaryCta}

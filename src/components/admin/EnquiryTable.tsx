@@ -3,7 +3,7 @@
 import { Fragment, useState } from "react";
 import { ChevronDown, Eye, Inbox } from "lucide-react";
 import { StatusBadge, TypeBadge } from "./EnquiryBadges";
-import { mockEnquiries, type EnquiryType } from "@/lib/admin-data";
+import type { AdminEnquiry, EnquiryType } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 type EnquiryFilter = "all" | EnquiryType;
@@ -14,24 +14,24 @@ const filters: { value: EnquiryFilter; label: string }[] = [
   { value: "commercial", label: "Commercial" },
 ];
 
-function countFor(filter: EnquiryFilter) {
+function countFor(enquiries: AdminEnquiry[], filter: EnquiryFilter) {
   return filter === "all"
-    ? mockEnquiries.length
-    : mockEnquiries.filter((enquiry) => enquiry.type === filter).length;
+    ? enquiries.length
+    : enquiries.filter((enquiry) => enquiry.type === filter).length;
 }
 
 /**
  * Enquiry list with type filters and an expandable "View" row.
- * Mock-data driven for now; will read from Supabase later.
+ * Rows arrive already formatted from `getAdminEnquiries()`.
  */
-export function EnquiryTable() {
+export function EnquiryTable({ enquiries: allEnquiries }: { enquiries: AdminEnquiry[] }) {
   const [filter, setFilter] = useState<EnquiryFilter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
 
   const enquiries =
     filter === "all"
-      ? mockEnquiries
-      : mockEnquiries.filter((enquiry) => enquiry.type === filter);
+      ? allEnquiries
+      : allEnquiries.filter((enquiry) => enquiry.type === filter);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-navy/5 bg-white shadow-sm">
@@ -68,7 +68,7 @@ export function EnquiryTable() {
                       : "bg-white text-navy/55",
                   )}
                 >
-                  {countFor(value)}
+                  {countFor(allEnquiries, value)}
                 </span>
               </button>
             );
@@ -76,7 +76,7 @@ export function EnquiryTable() {
         </div>
 
         <p className="text-xs text-navy/45">
-          Showing {enquiries.length} of {mockEnquiries.length} enquiries
+          Showing {enquiries.length} of {allEnquiries.length} enquiries
         </p>
       </div>
 
@@ -177,16 +177,9 @@ export function EnquiryTable() {
                       <td colSpan={6} className="px-5 pb-5 pt-1">
                         <div className="rounded-xl border border-navy/5 bg-white p-4">
                           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-navy/40">
-                            Subject
-                          </p>
-                          <p className="mt-1 text-sm font-semibold text-navy">
-                            {enquiry.subject}
-                          </p>
-
-                          <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-navy/40">
                             Message
                           </p>
-                          <p className="mt-1 text-sm leading-relaxed text-navy/70">
+                          <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-navy/70">
                             {enquiry.message}
                           </p>
 
@@ -198,21 +191,17 @@ export function EnquiryTable() {
                               </dd>
                             </div>
                             <div>
-                              <dt className="text-xs text-navy/45">
-                                Reference
-                              </dt>
+                              <dt className="text-xs text-navy/45">Postcode</dt>
                               <dd className="mt-0.5 font-medium text-navy">
-                                {enquiry.id}
+                                {enquiry.postcode ?? "Not provided"}
                               </dd>
                             </div>
                             <div>
                               <dt className="text-xs text-navy/45">
-                                Source form
+                                Reference
                               </dt>
                               <dd className="mt-0.5 font-medium text-navy">
-                                {enquiry.type === "commercial"
-                                  ? "Commercial enquiry"
-                                  : "Contact form"}
+                                {enquiry.reference}
                               </dd>
                             </div>
                           </dl>

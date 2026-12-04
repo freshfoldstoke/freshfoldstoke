@@ -81,7 +81,8 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
         </Link>
 
         <p className="mt-3 px-1 text-[11px] leading-relaxed text-white/30">
-          Preview build — dummy data until Supabase is connected.
+          Supabase-backed. Sample rows appear only if the database is
+          unreachable.
         </p>
       </div>
     </div>

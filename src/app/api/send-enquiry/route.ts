@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { saveEnquiry, type NewEnquiry } from "@/lib/queries";
 import {
   getEnquiryFromEmail,
   getEnquiryToEmail,
@@ -11,8 +12,13 @@ import { enquirySchema, type EnquiryPayload } from "@/lib/validation";
 const GENERIC_ERROR =
   "Something went wrong while sending your message. Please try again in a moment.";
 
+/**
+ * Shown to the visitor only when the enquiry could neither be stored nor
+ * emailed — i.e. the site is not configured at all yet. The actionable setup
+ * hint goes to the server log instead of the browser.
+ */
 const NOT_CONFIGURED_ERROR =
-  "Email sending is not configured yet. Please add a Resend API key to .env.local.";
+  "We couldn't send your message right now. Please try again in a few minutes or call us during opening hours.";
 
 interface EmailField {
   label: string;
@@ -26,6 +32,38 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+/** Map either validated form onto the `public.enquiries` row shape. */
+function buildEnquiryRow(data: EnquiryPayload): NewEnquiry {
+  if (data.type === "contact") {
+    return {
+      type: "contact",
+      full_name: data.name,
+      business_name: null,
+      email: data.email,
+      phone: data.phone?.trim() || null,
+      postcode: null,
+      message: data.message,
+    };
+  }
+
+  return {
+    type: "commercial",
+    full_name: data.fullName,
+    business_name: data.businessName,
+    email: data.email,
+    phone: data.telephone,
+    postcode: data.postcode,
+    message: [
+      `Business type: ${data.businessType}`,
+      `Weekly volume: ${data.weeklyVolume?.trim() || "Not specified"}`,
+      `Collection / delivery: ${
+        data.collectionRequirements?.trim() || "Not specified"
+      }`,
+      `Additional information: ${data.additionalInformation?.trim() || "None"}`,
+    ].join("\n"),
+  };
 }
 
 function buildFields(data: EnquiryPayload): EmailField[] {
@@ -119,17 +157,22 @@ export async function POST(request: Request) {
     );
   }
 
+  const data = parsed.data;
+
+  // Store first: even if email delivery fails the enquiry is never lost — it
+  // shows up in the admin inbox regardless.
+  const stored = await saveEnquiry(buildEnquiryRow(data));
+
   if (!isResendConfigured()) {
     console.error(
       "[send-enquiry] RESEND_API_KEY is missing or still a placeholder.",
     );
-    return NextResponse.json(
-      { error: NOT_CONFIGURED_ERROR },
-      { status: 503 },
-    );
+
+    return stored
+      ? NextResponse.json({ ok: true, stored, emailed: false })
+      : NextResponse.json({ error: NOT_CONFIGURED_ERROR }, { status: 503 });
   }
 
-  const data = parsed.data;
   const fields = buildFields(data);
   const heading =
     data.type === "contact"
@@ -159,12 +202,18 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error("[send-enquiry] Resend returned an error:", error);
-      return NextResponse.json({ error: GENERIC_ERROR }, { status: 502 });
+
+      return stored
+        ? NextResponse.json({ ok: true, stored, emailed: false })
+        : NextResponse.json({ error: GENERIC_ERROR }, { status: 502 });
     }
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, stored, emailed: true });
   } catch (cause) {
     console.error("[send-enquiry] Failed to send email:", cause);
-    return NextResponse.json({ error: GENERIC_ERROR }, { status: 500 });
+
+    return stored
+      ? NextResponse.json({ ok: true, stored, emailed: false })
+      : NextResponse.json({ error: GENERIC_ERROR }, { status: 500 });
   }
 }

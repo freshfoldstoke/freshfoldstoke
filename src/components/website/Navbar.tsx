@@ -7,9 +7,6 @@ import { containerRail } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { MapPin, Menu, X } from "lucide-react";
 
-const DIRECTIONS_URL =
-  "https://www.google.com/maps/search/?api=1&query=FreshFold+Laundry+Stoke-on-Trent";
-
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/services", label: "Services" },
@@ -29,7 +26,13 @@ const directionsButton =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
-export function Navbar() {
+/**
+ * Sticky site header.
+ *
+ * `directionsUrl` comes from the `site_settings` table (see the website layout)
+ * so the "Get Directions" button always matches the address in Admin → Settings.
+ */
+export function Navbar({ directionsUrl }: { directionsUrl: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const closeMenu = () => setIsOpen(false);
 
@@ -70,7 +73,7 @@ export function Navbar() {
             the container rail — the same line the hero poster ends on. */}
         <div className="hidden shrink-0 items-center lg:flex">
           <a
-            href={DIRECTIONS_URL}
+            href={directionsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={directionsButton}
@@ -119,7 +122,7 @@ export function Navbar() {
 
           <div className={cn(containerRail, "pb-4")}>
             <a
-              href={DIRECTIONS_URL}
+              href={directionsUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={closeMenu}

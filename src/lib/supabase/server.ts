@@ -1,21 +1,52 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
+import { getSupabaseAnonKey, getSupabaseUrl } from "./config";
 
 /**
- * Server-only Supabase client using the service-role key.
- * Import this ONLY from server code (Route Handlers, Server Actions, RSC).
- * Never expose the service-role key to the browser.
+ * Cookie-bound Supabase client for Server Components and Server Actions.
+ *
+ * Reads the session written by the browser (login form) so server code can ask
+ * "who is signed in?". Returns `null` when the project is not configured yet.
  */
-export function createServerSupabaseClient(): SupabaseClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export async function createSupabaseServerClient(): Promise<SupabaseClient | null> {
+  const url = getSupabaseUrl();
+  const anonKey = getSupabaseAnonKey();
 
-  if (!url || !serviceRoleKey) {
-    throw new Error(
-      "Missing NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY env vars.",
-    );
-  }
+  if (!url || !anonKey) return null;
 
-  return createClient(url, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
+  const cookieStore = await cookies();
+
+  return createServerClient(url, anonKey, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet) {
+        try {
+          for (const { name, value, options } of cookiesToSet) {
+            cookieStore.set(name, value, options);
+          }
+        } catch {
+          // Called while rendering a Server Component, where cookies are
+          // read-only. `src/proxy.ts` refreshes the session cookie instead.
+        }
+      },
+    },
   });
 }
+
+/** The signed-in Supabase user, or `null` when signed out / not configured. */
+export async function getAdminUser() {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+
+  try {
+    const { data } = await supabase.auth.getUser();
+    return data.user ?? null;
+  } catch (cause) {
+    console.error("[supabase] Could not read the current user:", cause);
+    return null;
+  }
+}
+

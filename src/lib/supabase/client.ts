@@ -1,23 +1,30 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+"use client";
+
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseAnonKey, getSupabaseUrl } from "./config";
 
 /**
- * Browser Supabase client (uses the public anon key).
- * Created lazily so the app still boots when env vars are not set yet.
+ * Browser Supabase client (publishable key) backed by cookies through
+ * `@supabase/ssr`.
+ *
+ * Cookies are what let `src/proxy.ts` see the signed-in session, so the admin
+ * login form and the sign-out button both use this client.
+ *
+ * Created lazily and returns `null` when the project is not configured yet, so
+ * the UI can show a "not configured" message instead of crashing.
  */
 let browserClient: SupabaseClient | null = null;
 
-export function getSupabaseBrowserClient(): SupabaseClient {
+export function getSupabaseBrowserClient(): SupabaseClient | null {
   if (browserClient) return browserClient;
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = getSupabaseUrl();
+  const anonKey = getSupabaseAnonKey();
 
-  if (!url || !anonKey) {
-    throw new Error(
-      "Missing NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY env vars.",
-    );
-  }
+  if (!url || !anonKey) return null;
 
-  browserClient = createClient(url, anonKey);
+  browserClient = createBrowserClient(url, anonKey);
   return browserClient;
 }
+

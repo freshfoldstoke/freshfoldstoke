@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { AdminShell } from "@/components/admin/AdminShell";
 
 /**
- * Admin layout — deliberately separate from the `(website)` group so the
- * public Navbar/Footer never appear here.
+ * Root of the admin area.
  *
- * NOTE: this area is currently open (no login) so the design can be reviewed.
- * Supabase Auth will protect it in a later phase.
+ * Everything under `/admin` is private, so it is excluded from search engines
+ * here. The sidebar shell lives in the `(panel)` route group so that
+ * `/admin/login` can render on its own — route groups do not change the URL.
  */
 export const metadata: Metadata = {
   title: "Admin | Fresh Fold Stoke",
@@ -16,5 +15,5 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <AdminShell>{children}</AdminShell>;
+  return <>{children}</>;
 }

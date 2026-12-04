@@ -71,8 +71,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </main>
 
         <p className="px-4 pb-6 text-xs text-navy/35 sm:px-6 lg:px-10">
-          Fresh Fold admin — design preview with dummy data. Supabase will be
-          connected in the next phase.
+          Fresh Fold admin — enquiries, services and pricing are backed by
+          Supabase. Sign out when you have finished.
         </p>
       </div>
     </div>

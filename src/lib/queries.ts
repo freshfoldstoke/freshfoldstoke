@@ -1,0 +1,277 @@
+import { cacheLife, cacheTag } from "next/cache";
+import {
+  sampleEnquiries,
+  samplePricing,
+  sampleServices,
+  type EnquiryRow,
+  type EnquiryType,
+  type PricingRow,
+  type ServiceRow,
+} from "@/lib/data";
+import { getEnquiryToEmail } from "@/lib/resend";
+import { site } from "@/lib/site";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/**
+ * Every database read used by the site and the admin panel lives here.
+ *
+ *  • public reads  → cached (`"use cache"` + tags) so pages stay fast and can
+ *    be revalidated with `revalidateTag("pricing")` once editing is added.
+ *  • admin reads   → never cached; the admin pages render them inside a
+ *    Suspense boundary, see `src/app/admin/*\/page.tsx`.
+ *  • when Supabase is not configured or a query fails, the sample rows from
+ *    `src/lib/data.ts` keep the UI rendering and `source: "sample"` lets the
+ *    admin panel say so.
+ */
+
+/** Where the rows came from — `sample` means the database was unreachable. */
+export type DataSource = "live" | "sample";
+
+export interface DataResult<T> {
+  rows: T[];
+  source: DataSource;
+}
+
+const ENQUIRY_COLUMNS =
+  "id, type, full_name, business_name, email, phone, postcode, message, status, created_at";
+const PRICING_COLUMNS =
+  "id, service_name, capacity, price_pence, is_active, sort_order";
+const SERVICE_COLUMNS =
+  "id, title, description, icon_name, is_active, is_commercial, sort_order";
+
+/** Business details from the `site_settings` table. */
+export type SiteSettings = Record<string, string>;
+
+const fallbackSiteSettings: SiteSettings = {
+  business_name: site.name,
+  phone: site.phone.display,
+  email: getEnquiryToEmail(),
+  address: site.address.lines.join(", "),
+  parking: site.parking,
+  opening_hours: site.hours
+    .map((entry) => `${entry.day} ${entry.time}`)
+    .join(" · "),
+  directions_url: site.directionsUrl,
+};
+
+// -----------------------------------------------------------------------------
+//  Public website reads
+// -----------------------------------------------------------------------------
+
+/** Active price list in display order. */
+export async function getPricing(): Promise<PricingRow[]> {
+  "use cache";
+  cacheTag("pricing");
+  cacheLife("hours");
+
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return samplePricing;
+
+  const { data, error } = await supabase
+    .from("pricing")
+    .select(PRICING_COLUMNS)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    console.error("[supabase] getPricing failed, showing sample prices:", error);
+    return samplePricing;
+  }
+
+  return data?.length ? (data as PricingRow[]) : samplePricing;
+}
+
+/** Active service cards in display order. */
+export async function getServices(): Promise<ServiceRow[]> {
+  "use cache";
+  cacheTag("services");
+  cacheLife("hours");
+
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return sampleServices;
+
+  const { data, error } = await supabase
+    .from("services")
+    .select(SERVICE_COLUMNS)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    console.error("[supabase] getServices failed, showing sample services:", error);
+    return sampleServices;
+  }
+
+  return data?.length ? (data as ServiceRow[]) : sampleServices;
+}
+
+/** Business details, merged over the defaults in `src/lib/site.ts`. */
+export async function getSiteSettings(): Promise<SiteSettings> {
+  "use cache";
+  cacheTag("site-settings");
+  cacheLife("hours");
+
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return fallbackSiteSettings;
+
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("key, value");
+
+  if (error) {
+    console.error("[supabase] getSiteSettings failed, using site.ts:", error);
+    return fallbackSiteSettings;
+  }
+
+  const rows = data ?? [];
+  if (rows.length === 0) return fallbackSiteSettings;
+
+  const settings: SiteSettings = { ...fallbackSiteSettings };
+
+  for (const row of rows) {
+    if (row.key && typeof row.value === "string") {
+      settings[row.key] = row.value;
+    }
+  }
+
+  return settings;
+}
+
+// -----------------------------------------------------------------------------
+//  Admin reads — always fresh, service-role key (the proxy already gate-keeps
+//  /admin, and these run server-side only).
+// -----------------------------------------------------------------------------
+
+const bySortOrder = <T extends { sort_order: number }>(rows: T[]): T[] =>
+  [...rows].sort((a, b) => a.sort_order - b.sort_order);
+
+/**
+ * Client used by the admin reads.
+ *
+ * Prefers the service-role key (bypasses RLS, works even before the admin has
+ * profiles seeded). When only the publishable key is configured it falls back
+ * to the signed-in admin's cookie session — the RLS policies in
+ * `supabase/schema.sql` already allow a `profiles.role = 'admin'` user to read
+ * (and manage) every table. Returns `null` when neither is available.
+ */
+async function getAdminReadClient(): Promise<SupabaseClient | null> {
+  return createAdminSupabaseClient() ?? (await createSupabaseServerClient());
+}
+
+const settingsAsRows = (): { key: string; value: string | null }[] =>
+  Object.entries(fallbackSiteSettings).map(([key, value]) => ({ key, value }));
+
+/** Every enquiry, newest first. */
+export async function getAdminEnquiries(): Promise<DataResult<EnquiryRow>> {
+  const supabase = await getAdminReadClient();
+  if (!supabase) return { rows: sampleEnquiries, source: "sample" };
+
+  const { data, error } = await supabase
+    .from("enquiries")
+    .select(ENQUIRY_COLUMNS)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("[supabase] getAdminEnquiries failed, showing samples:", error);
+    return { rows: sampleEnquiries, source: "sample" };
+  }
+
+  return { rows: (data ?? []) as EnquiryRow[], source: "live" };
+}
+
+/** Full price list, including rows that are hidden on the website. */
+export async function getAdminPricing(): Promise<DataResult<PricingRow>> {
+  const supabase = await getAdminReadClient();
+  if (!supabase) return { rows: samplePricing, source: "sample" };
+
+  const { data, error } = await supabase
+    .from("pricing")
+    .select(PRICING_COLUMNS)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    console.error("[supabase] getAdminPricing failed, showing samples:", error);
+    return { rows: samplePricing, source: "sample" };
+  }
+
+  return { rows: bySortOrder((data ?? []) as PricingRow[]), source: "live" };
+}
+
+/** Full service list, including rows that are hidden on the website. */
+export async function getAdminServices(): Promise<DataResult<ServiceRow>> {
+  const supabase = await getAdminReadClient();
+  if (!supabase) return { rows: sampleServices, source: "sample" };
+
+  const { data, error } = await supabase
+    .from("services")
+    .select(SERVICE_COLUMNS)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    console.error("[supabase] getAdminServices failed, showing samples:", error);
+    return { rows: sampleServices, source: "sample" };
+  }
+
+  return { rows: bySortOrder((data ?? []) as ServiceRow[]), source: "live" };
+}
+
+/** Business details exactly as stored, for the settings screen. */
+export async function getAdminSiteSettings(): Promise<
+  DataResult<{ key: string; value: string | null }>
+> {
+  const supabase = await getAdminReadClient();
+  if (!supabase) return { rows: settingsAsRows(), source: "sample" };
+
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("key, value")
+    .order("key", { ascending: true });
+
+  if (error) {
+    console.error("[supabase] getAdminSiteSettings failed, showing site.ts:", error);
+    return { rows: settingsAsRows(), source: "sample" };
+  }
+
+  return { rows: data ?? [], source: "live" };
+}
+
+// -----------------------------------------------------------------------------
+//  Writes
+// -----------------------------------------------------------------------------
+
+export interface NewEnquiry {
+  type: EnquiryType;
+  full_name: string;
+  business_name: string | null;
+  email: string;
+  phone: string | null;
+  postcode: string | null;
+  message: string | null;
+}
+
+/**
+ * Store an enquiry submitted from the website.
+ *
+ * Returns `false` when Supabase is not configured or the insert fails — the
+ * route handler still emails the enquiry, so no lead is lost.
+ */
+export async function saveEnquiry(enquiry: NewEnquiry): Promise<boolean> {
+  const supabase = createAdminSupabaseClient() ?? createPublicSupabaseClient();
+
+  if (!supabase) {
+    console.warn("[supabase] Not configured — enquiry emailed but not stored.");
+    return false;
+  }
+
+  const { error } = await supabase.from("enquiries").insert(enquiry);
+
+  if (error) {
+    console.error("[supabase] Could not store the enquiry:", error);
+    return false;
+  }
+
+  return true;
+}
+
