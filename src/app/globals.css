@@ -36,56 +36,79 @@ body {
    Decoration only (the markup is aria-hidden), so the effect lives in CSS and
    the component just places `.ff-bubble` dots around the artwork. Each dot
    reads its own timing from `--ff-bubble-duration` / `--ff-bubble-delay`, so a
-   handful of bubbles can drift out of sync and feel organic.
+   handful of bubbles can drift out of sync and feel organic, and its colours
+   from `--ff-bubble-fill` / `--ff-bubble-rim`:
+
+     `.ff-bubble`       = brand blue water (default)
+     `.ff-bubble-gold`  = warm yellow-white highlight, echoing the sparkle in
+                          the artwork itself.
 --------------------------------------------------------------------------- */
 @keyframes ff-bubble-rise {
   0% {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.35);
+    transform: translate3d(0, 10px, 0) scale(0.35);
   }
-  15% {
-    opacity: 0.85;
-    transform: translate3d(0, 4px, 0) scale(0.9);
+  12% {
+    opacity: 1;
+    transform: translate3d(0, 5px, 0) scale(0.95);
   }
   45% {
-    opacity: 0.7;
-    transform: translate3d(2px, -2px, 0) scale(1);
+    opacity: 0.95;
+    transform: translate3d(2px, -3px, 0) scale(1);
   }
   75% {
-    opacity: 0.4;
-    transform: translate3d(-1px, -12px, 0) scale(1.06);
+    opacity: 0.65;
+    transform: translate3d(-1px, -14px, 0) scale(1.06);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -22px, 0) scale(1.15);
+    transform: translate3d(0, -26px, 0) scale(1.18);
   }
 }
 
 .ff-bubble {
+  --ff-bubble-fill: #7cbcf0;
+  --ff-bubble-rim: #2f7fd1;
+  --ff-bubble-glow: rgba(47, 127, 209, 0.35);
+
   position: absolute;
   border-radius: 9999px;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(
-    circle at 32% 28%,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(255, 255, 255, 0.45) 32%,
-    rgba(74, 144, 226, 0.32) 68%,
-    rgba(74, 144, 226, 0.12) 100%
-  );
+  /* glossy highlight on top of a solid blue body, so the dot still reads as a
+     bubble against a near-white page instead of washing out */
+  background:
+    radial-gradient(
+      circle at 30% 26%,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0.55) 22%,
+      rgba(255, 255, 255, 0) 44%
+    ),
+    radial-gradient(
+      circle at 50% 55%,
+      var(--ff-bubble-fill) 0%,
+      var(--ff-bubble-rim) 100%
+    );
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
-    0 1px 4px rgba(28, 42, 56, 0.12);
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.75),
+    0 2px 6px var(--ff-bubble-glow);
   animation: ff-bubble-rise var(--ff-bubble-duration, 6s) ease-in-out infinite;
   animation-delay: var(--ff-bubble-delay, 0s);
   will-change: transform, opacity;
 }
 
-/* Visitors who ask for less motion get a soft, static bubble halo instead. */
+/* Warm yellow-white variant — the logo's own sparkle colour. */
+.ff-bubble-gold {
+  --ff-bubble-fill: #ffe9a8;
+  --ff-bubble-rim: #efb32c;
+  --ff-bubble-glow: rgba(239, 179, 44, 0.4);
+}
+
+/* Visitors who ask for less motion still get the bubbles, just held still. */
 @media (prefers-reduced-motion: reduce) {
   .ff-bubble {
     animation: none;
-    opacity: 0.4;
+    opacity: 0.85;
     transform: none;
   }
 }

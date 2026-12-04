@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { containerRail } from "@/lib/layout";
+import { cn } from "@/lib/utils";
 import { MapPin, Menu, X } from "lucide-react";
 
 const DIRECTIONS_URL =
@@ -33,7 +35,12 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-navy/10 bg-bg/80 backdrop-blur-md">
-      <nav className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <nav
+        className={cn(
+          containerRail,
+          "flex h-16 items-center justify-between gap-4",
+        )}
+      >
         {/* Logo — wordmark only; the full cut-out logo sits at the top of the hero */}
         <Link
           href="/"
@@ -58,8 +65,10 @@ export function Navbar() {
           ))}
         </ul>
 
-        {/* Desktop: Get Directions (prominent teal) */}
-        <div className="hidden items-center lg:flex">
+        {/* Desktop: Get Directions (prominent teal). `shrink-0` keeps the pill
+            out of the flex resolution, so its right edge always lands exactly on
+            the container rail — the same line the hero poster ends on. */}
+        <div className="hidden shrink-0 items-center lg:flex">
           <a
             href={DIRECTIONS_URL}
             target="_blank"
@@ -94,7 +103,7 @@ export function Navbar() {
           id="mobile-menu"
           className="border-t border-navy/10 bg-bg lg:hidden"
         >
-          <ul className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3 sm:px-6">
+          <ul className={cn(containerRail, "flex flex-col gap-1 py-3")}>
             {navLinks.map((link) => (
               <li key={link.href}>
                 <Link
@@ -108,7 +117,7 @@ export function Navbar() {
             ))}
           </ul>
 
-          <div className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
+          <div className={cn(containerRail, "pb-4")}>
             <a
               href={DIRECTIONS_URL}
               target="_blank"

@@ -66,16 +66,20 @@ const stickerShadow = {
 /**
  * Bubble halo for the lock-up. Every dot sits just outside the artwork's box
  * (or under its bottom edge), so the FRESH FOLD lettering is never covered.
- * Durations and delays are deliberately mismatched so they never pulse in
- * unison — see `.ff-bubble` / `ff-bubble-rise` in globals.css.
+ * A mix of brand blue and the logo's own warm yellow-white keeps the halo
+ * visible against the pale page background; durations and delays are
+ * deliberately mismatched so they never pulse in unison — see `.ff-bubble`,
+ * `.ff-bubble-gold` and `ff-bubble-rise` in globals.css.
  */
 const lockupBubbles = [
-  { position: "-left-3 top-[14%] h-2 w-2", duration: "6.5s", delay: "0s" },
-  { position: "-left-3 top-[46%] h-1.5 w-1.5", duration: "8s", delay: "1.6s" },
-  { position: "left-[10%] bottom-[-8px] h-1.5 w-1.5", duration: "5.5s", delay: "3.1s" },
-  { position: "-right-3 top-[22%] h-2.5 w-2.5", duration: "7.5s", delay: "0.9s" },
-  { position: "-right-3 top-[58%] h-1.5 w-1.5", duration: "6s", delay: "2.4s" },
-  { position: "right-[18%] bottom-[-6px] h-2 w-2", duration: "7s", delay: "4.2s" },
+  { position: "-left-4 top-[10%] h-3 w-3", tone: "blue", duration: "6.5s", delay: "0s" },
+  { position: "-left-5 top-[44%] h-2.5 w-2.5", tone: "gold", duration: "8s", delay: "1.6s" },
+  { position: "-left-2 bottom-[4%] h-2 w-2", tone: "blue", duration: "5.5s", delay: "3.1s" },
+  { position: "left-[10%] -bottom-2 h-2.5 w-2.5", tone: "gold", duration: "7.4s", delay: "0.4s" },
+  { position: "left-[46%] -bottom-3 h-2 w-2", tone: "blue", duration: "6.2s", delay: "2.1s" },
+  { position: "-right-4 top-[14%] h-3.5 w-3.5", tone: "blue", duration: "7.5s", delay: "0.9s" },
+  { position: "-right-5 top-[50%] h-2.5 w-2.5", tone: "gold", duration: "6s", delay: "2.9s" },
+  { position: "right-[12%] -bottom-2 h-3 w-3", tone: "blue", duration: "7s", delay: "4.2s" },
 ];
 
 /**
@@ -159,7 +163,11 @@ export function BrandMark({
           {lockupBubbles.map((bubble) => (
             <span
               key={bubble.position}
-              className={cn("ff-bubble", bubble.position)}
+              className={cn(
+                "ff-bubble",
+                bubble.tone === "gold" && "ff-bubble-gold",
+                bubble.position,
+              )}
               style={
                 {
                   "--ff-bubble-duration": bubble.duration,

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Sparkles } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { containerRail } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 
 const DIRECTIONS_URL =
@@ -26,7 +27,14 @@ const secondaryCta =
 export function Hero() {
   return (
     <section className="bg-bg">
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-14 lg:py-16">
+      {/* Same rail as the navbar: the poster's right edge and the navbar's
+          teal Get Directions button both terminate on this exact box edge. */}
+      <div
+        className={cn(
+          containerRail,
+          "grid items-center gap-10 py-12 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-14 lg:py-16",
+        )}
+      >
         {/* Left: logo, then copy + CTAs */}
         <div className="text-center lg:text-left">
           {/* Full cut-out logo, shown whole — sits under the navbar rule and
@@ -77,19 +85,22 @@ export function Hero() {
           </div>
         </div>
 
-        {/* Right: shop poster, no frame — just the photo with soft corners.
-            Full column width, so its right edge lands exactly on the page's
-            content line (the same line the navbar button ends on). */}
+        {/* Right: shop poster. Full column width so its right edge lands on the
+            rail; the hairline border makes that edge legible against the pale
+            page instead of letting a light photo fade out. Border is inside the
+            box-model, so the visible line stays exactly on the rail. */}
         <div className="relative w-full">
-          <Image
-            src="/hero-shop.jpg"
-            alt="Fresh Fold Stoke – premium laundry and cleaning services, with freshly folded towels ready for collection"
-            width={1672}
-            height={941}
-            priority
-            sizes="(min-width: 1024px) 620px, 100vw"
-            className="h-auto w-full rounded-3xl shadow-lg shadow-navy/10"
-          />
+          <div className="overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-lg shadow-navy/10">
+            <Image
+              src="/hero-shop.jpg"
+              alt="Fresh Fold Stoke – premium laundry and cleaning services, with freshly folded towels ready for collection"
+              width={1672}
+              height={941}
+              priority
+              sizes="(min-width: 1024px) 620px, 100vw"
+              className="h-auto w-full"
+            />
+          </div>
 
           {/* Floating badge */}
           <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-5 py-2 text-sm font-semibold text-navy shadow-lg ring-1 ring-navy/5 sm:bottom-5 sm:left-auto sm:right-5 sm:translate-x-0 lg:bottom-6 lg:right-6">
