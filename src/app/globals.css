@@ -112,3 +112,39 @@ body {
     transform: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Floating WhatsApp widget — soft wave rings radiating from the launcher.
+
+   The rings are absolutely-positioned copies of the button background, painted
+   *behind* the icon (`-z-10` via `inset-0` + the icon's own stacking context),
+   so nothing extra has to be downloaded. Two spans with a 1.2s offset keep the
+   pulse gentle rather than frantic.
+--------------------------------------------------------------------------- */
+@keyframes ff-wa-wave {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+.ff-wa-wave {
+  animation: ff-wa-wave 2.4s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-wa-wave {
+    animation: none;
+    opacity: 0;
+  }
+}
+

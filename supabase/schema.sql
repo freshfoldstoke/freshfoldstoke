@@ -4,6 +4,9 @@
 --  HOW TO RUN
 --    1. Open https://supabase.com/dashboard → project "qwstnjlupnfymburefhx"
 --    2. SQL Editor → New query → paste this whole file → Run
+--       Upgrading an existing project? Also run the files in
+--       `supabase/migrations/` in date order (they add the columns/indexes that
+--       landed after this file was first applied).
 --    3. Then create the admin login (Authentication → Users → Add user)
 --         email:    admin@freshfoldstoke.co.uk
 --         password: (the password you were given)
@@ -163,27 +166,50 @@ create trigger set_services_updated_at
 -- -----------------------------------------------------------------------------
 create table if not exists public.enquiries (
   id uuid primary key default gen_random_uuid(),
-  type text not null check (type in ('contact', 'commercial')),
+  -- 'order' = submitted from the public /order form (Phase 2).
+  type text not null check (type in ('contact', 'commercial', 'order')),
   full_name text not null,
   business_name text,
-  email text not null,
+  -- Nullable: an order may arrive with a phone number only.
+  email text,
   phone text,
   postcode text,
   message text,
   status text not null default 'new'
     check (status in ('new', 'in-progress', 'quoted', 'closed')),
+
+  -- Order-only columns (Phase 2). NULL for contact / commercial rows.
+  address text,
+  location_url text,
+  client_type text check (client_type in ('general', 'commercial')),
+  -- [{ "name": "Shirts", "pricePence": 500 }] — priced by the API route.
+  items jsonb,
+  total_pence integer check (total_pence is null or total_pence >= 0),
+  order_ref text,
+
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 comment on table public.enquiries is
-  'Website enquiries. Written by the public form, read and updated by admins.';
+  'Website enquiries and orders. Written by the public forms, read and updated by admins.';
+comment on column public.enquiries.address is
+  'Collection address typed into the /order form (orders only).';
+comment on column public.enquiries.items is
+  'Server-priced snapshot of an order: [{ name, pricePence }].';
+comment on column public.enquiries.total_pence is
+  'Order total in integer pence, recalculated by the API route.';
 
 create index if not exists enquiries_created_at_idx
   on public.enquiries (created_at desc);
 
 create index if not exists enquiries_status_idx
   on public.enquiries (status);
+
+-- The customer quotes this reference back to us ("Track Your Order").
+create unique index if not exists enquiries_order_ref_key
+  on public.enquiries (order_ref)
+  where order_ref is not null;
 
 drop trigger if exists set_enquiries_updated_at on public.enquiries;
 create trigger set_enquiries_updated_at
@@ -331,13 +357,22 @@ where not exists (select 1 from public.services);
 
 insert into public.site_settings (key, value)
 values
-  ('business_name',  'Fresh Fold'),
-  ('phone',          '01782 000000'),
-  ('email',          'freshfoldstoke@gmail.com'),
-  ('address',        'Fresh Fold Laundrette, 123 High Street, Stoke-on-Trent, ST1 1AA'),
-  ('parking',        'Free customer parking is available on site.'),
-  ('opening_hours',  'Mon–Fri 7:00am – 8:00pm · Sat 7:00am – 7:00pm · Sun 9:00am – 5:00pm'),
-  ('directions_url', 'https://www.google.com/maps/search/?api=1&query=FreshFold+Laundry+Stoke-on-Trent')
+  ('business_name',   'Fresh Fold'),
+  ('phone',           '07541 907685'),
+  ('email',           'freshfoldstoke@gmail.com'),
+  ('address',         '27 Ford Green Road, Stoke on Trent, ST6 1NT'),
+  ('parking',         'Free customer parking is available on site.'),
+  ('opening_hours',   'Mon–Fri 7:00am – 8:00pm · Sat 7:00am – 7:00pm · Sun 9:00am – 5:00pm'),
+  ('directions_url',  'https://goo.gl/maps/hUUrjSD6GTsS5b2f8'),
+  ('whatsapp',        '+44 7541 907685'),
+  -- Top bar (rendered above the navbar on every website page).
+  ('top_bar_address', '27 Ford Green Road, Stoke on Trent, ST6 1NT'),
+  ('top_bar_phone',   '07541 907685'),
+  -- Social profiles. Empty = the icon links to "#" until the real URL is set.
+  ('social_facebook',  ''),
+  ('social_instagram', ''),
+  ('social_twitter',   ''),
+  ('social_youtube',   '')
 on conflict (key) do nothing;
 
 -- -----------------------------------------------------------------------------

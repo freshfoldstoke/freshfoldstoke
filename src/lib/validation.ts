@@ -43,12 +43,36 @@ export const commercialSchema = z.object({
   additionalInformation: optionalText(),
 });
 
-/** Discriminated by `type` so the API route can handle both forms. */
+/**
+ * Public order form (`/order`).
+ *
+ * The visitor only sends the *names* of the items they ticked — the API prices
+ * the order from `src/lib/order-items.ts`, so a tampered total is impossible.
+ */
+export const orderSchema = z.object({
+  type: z.literal("order"),
+  name: requiredText("Please enter your name"),
+  phone: requiredText("Please enter your phone number"),
+  email: z
+    .union([
+      z.literal(""),
+      z.string().trim().email("Please enter a valid email address"),
+    ])
+    .optional(),
+  address: requiredText("Please enter your collection address"),
+  locationUrl: optionalText(),
+  clientType: z.enum(["general", "commercial"]),
+  items: z.array(z.string().trim().min(1)).min(1, "Please select at least one item"),
+});
+
+/** Discriminated by `type` so the API route can handle every form. */
 export const enquirySchema = z.discriminatedUnion("type", [
   contactSchema,
   commercialSchema,
+  orderSchema,
 ]);
 
 export type ContactFormValues = z.infer<typeof contactSchema>;
 export type CommercialFormValues = z.infer<typeof commercialSchema>;
+export type OrderFormValues = z.infer<typeof orderSchema>;
 export type EnquiryPayload = z.infer<typeof enquirySchema>;

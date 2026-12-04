@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { formatPrice } from "@/lib/data";
+import { orderClientTypeLabels, priceOrder, type OrderItem } from "@/lib/order-items";
 import { saveEnquiry, type NewEnquiry } from "@/lib/queries";
 import {
   getEnquiryFromEmail,
@@ -20,6 +23,36 @@ const GENERIC_ERROR =
 const NOT_CONFIGURED_ERROR =
   "We couldn't send your message right now. Please try again in a few minutes or call us during opening hours.";
 
+/** Everything an order needs once the server has re-priced the selection. */
+interface OrderContext {
+  /** Customer-facing reference, e.g. ORD-8F3C1A. */
+  ref: string;
+  items: OrderItem[];
+  totalPence: number;
+}
+
+type OrderPayload = Extract<EnquiryPayload, { type: "order" }>;
+
+/** Short reference the customer can quote back to the shop. */
+function createOrderRef(): string {
+  return `ORD-${randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+}
+
+/** Plain-text summary stored in `enquiries.message` (admin inbox + email). */
+function buildOrderSummary(data: OrderPayload, order: OrderContext): string {
+  return [
+    `Order reference: ${order.ref}`,
+    `Customer type: ${orderClientTypeLabels[data.clientType]}`,
+    `Collection address: ${data.address}`,
+    `Location link: ${data.locationUrl?.trim() || "Not provided"}`,
+    `Items (${order.items.length}):`,
+    ...order.items.map(
+      (item) => `• ${item.name} — ${formatPrice(item.pricePence)}`,
+    ),
+    `Total: ${formatPrice(order.totalPence)}`,
+  ].join("\n");
+}
+
 interface EmailField {
   label: string;
   value: string;
@@ -35,7 +68,10 @@ function escapeHtml(value: string): string {
 }
 
 /** Map either validated form onto the `public.enquiries` row shape. */
-function buildEnquiryRow(data: EnquiryPayload): NewEnquiry {
+function buildEnquiryRow(
+  data: EnquiryPayload,
+  order: OrderContext | null,
+): NewEnquiry {
   if (data.type === "contact") {
     return {
       type: "contact",
@@ -45,6 +81,26 @@ function buildEnquiryRow(data: EnquiryPayload): NewEnquiry {
       phone: data.phone?.trim() || null,
       postcode: null,
       message: data.message,
+    };
+  }
+
+  if (data.type === "order") {
+    if (!order) throw new Error("Order context missing for an order enquiry.");
+
+    return {
+      type: "order",
+      full_name: data.name,
+      business_name: null,
+      email: data.email?.trim() || null,
+      phone: data.phone,
+      postcode: null,
+      message: buildOrderSummary(data, order),
+      address: data.address,
+      location_url: data.locationUrl?.trim() || null,
+      client_type: data.clientType,
+      items: order.items,
+      total_pence: order.totalPence,
+      order_ref: order.ref,
     };
   }
 
@@ -66,13 +122,43 @@ function buildEnquiryRow(data: EnquiryPayload): NewEnquiry {
   };
 }
 
-function buildFields(data: EnquiryPayload): EmailField[] {
+function buildFields(
+  data: EnquiryPayload,
+  order: OrderContext | null,
+): EmailField[] {
   if (data.type === "contact") {
     return [
       { label: "Name", value: data.name },
       { label: "Email", value: data.email },
       { label: "Phone", value: data.phone?.trim() || "Not provided" },
       { label: "Message", value: data.message },
+    ];
+  }
+
+  if (data.type === "order") {
+    if (!order) throw new Error("Order context missing for an order enquiry.");
+
+    return [
+      { label: "Order reference", value: order.ref },
+      { label: "Name", value: data.name },
+      { label: "Phone", value: data.phone },
+      { label: "Email", value: data.email?.trim() || "Not provided" },
+      {
+        label: "Customer type",
+        value: orderClientTypeLabels[data.clientType],
+      },
+      { label: "Collection address", value: data.address },
+      {
+        label: "Location link",
+        value: data.locationUrl?.trim() || "Not provided",
+      },
+      {
+        label: "Items",
+        value: order.items
+          .map((item) => `${item.name} — ${formatPrice(item.pricePence)}`)
+          .join("\n"),
+      },
+      { label: "Total", value: formatPrice(order.totalPence) },
     ];
   }
 
@@ -159,9 +245,28 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
 
+  // Orders are re-priced here — the browser only sends item names, so the total
+  // stored in the admin inbox and the email can never be tampered with.
+  let order: OrderContext | null = null;
+
+  if (data.type === "order") {
+    const priced = priceOrder(data.items);
+
+    if (!priced) {
+      return NextResponse.json(
+        { error: "Please select at least one item from the list." },
+        { status: 400 },
+      );
+    }
+
+    order = { ref: createOrderRef(), ...priced };
+  }
+
+  const orderRef = order?.ref ?? null;
+
   // Store first: even if email delivery fails the enquiry is never lost — it
   // shows up in the admin inbox regardless.
-  const stored = await saveEnquiry(buildEnquiryRow(data));
+  const stored = await saveEnquiry(buildEnquiryRow(data, order));
 
   if (!isResendConfigured()) {
     console.error(
@@ -169,19 +274,23 @@ export async function POST(request: Request) {
     );
 
     return stored
-      ? NextResponse.json({ ok: true, stored, emailed: false })
+      ? NextResponse.json({ ok: true, stored, emailed: false, orderRef })
       : NextResponse.json({ error: NOT_CONFIGURED_ERROR }, { status: 503 });
   }
 
-  const fields = buildFields(data);
+  const fields = buildFields(data, order);
   const heading =
     data.type === "contact"
       ? "New website message"
-      : "New commercial quote request";
+      : data.type === "order"
+        ? "New order request"
+        : "New commercial quote request";
   const subject =
     data.type === "contact"
       ? `New website message from ${data.name}`
-      : `Commercial quote request — ${data.businessName}`;
+      : data.type === "order"
+        ? `New order ${orderRef ?? ""} — ${data.name}`
+        : `Commercial quote request — ${data.businessName}`;
   const text = [
     heading,
     "",
@@ -194,7 +303,13 @@ export async function POST(request: Request) {
     const { error } = await getResend().emails.send({
       from: getEnquiryFromEmail(),
       to: getEnquiryToEmail(),
-      replyTo: data.email,
+      // Orders may arrive with a phone number only, in which case there is no
+      // address to reply to and the shop calls the customer back instead.
+      ...(data.type === "order"
+        ? data.email?.trim()
+          ? { replyTo: data.email.trim() }
+          : {}
+        : { replyTo: data.email }),
       subject,
       text,
       html: buildHtml(heading, fields),
@@ -204,16 +319,16 @@ export async function POST(request: Request) {
       console.error("[send-enquiry] Resend returned an error:", error);
 
       return stored
-        ? NextResponse.json({ ok: true, stored, emailed: false })
+        ? NextResponse.json({ ok: true, stored, emailed: false, orderRef })
         : NextResponse.json({ error: GENERIC_ERROR }, { status: 502 });
     }
 
-    return NextResponse.json({ ok: true, stored, emailed: true });
+    return NextResponse.json({ ok: true, stored, emailed: true, orderRef });
   } catch (cause) {
     console.error("[send-enquiry] Failed to send email:", cause);
 
     return stored
-      ? NextResponse.json({ ok: true, stored, emailed: false })
+      ? NextResponse.json({ ok: true, stored, emailed: false, orderRef })
       : NextResponse.json({ error: GENERIC_ERROR }, { status: 500 });
   }
 }

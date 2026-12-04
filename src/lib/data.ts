@@ -8,9 +8,11 @@
  * keeps `next build` working without a database connection.
  */
 
+import type { OrderClientType, OrderItem } from "@/lib/order-items";
+import { orderClientTypeLabels } from "@/lib/order-items";
 import { site } from "@/lib/site";
 
-export type EnquiryType = "contact" | "commercial";
+export type EnquiryType = "contact" | "commercial" | "order";
 export type EnquiryStatus = "new" | "in-progress" | "quoted" | "closed";
 
 /** Row shape of `public.enquiries`. */
@@ -19,12 +21,25 @@ export interface EnquiryRow {
   type: EnquiryType;
   full_name: string;
   business_name: string | null;
-  email: string;
+  /** Null for orders placed without an email address (phone only). */
+  email: string | null;
   phone: string | null;
   postcode: string | null;
   message: string | null;
   status: EnquiryStatus;
   created_at: string;
+
+  // ----- Order-only columns (nullable, ignored by contact/commercial rows) ---
+  /** Collection address typed into the order form. */
+  address?: string | null;
+  /** Google Maps / share link the customer pasted in. */
+  location_url?: string | null;
+  client_type?: OrderClientType | null;
+  /** `[{ name, pricePence }]` — server-priced snapshot of the order. */
+  items?: OrderItem[] | null;
+  total_pence?: number | null;
+  /** Short reference quoted to the customer, e.g. ORD-3F9C2A. */
+  order_ref?: string | null;
 }
 
 /** Row shape of `public.pricing`. `price_pence` null = price not confirmed. */
@@ -48,10 +63,24 @@ export interface ServiceRow {
   sort_order: number;
 }
 
+/** Extra details shown for rows submitted from the public `/order` form. */
+export interface AdminEnquiryOrder {
+  /** Collection address typed by the customer. */
+  address: string;
+  /** Google Maps / share link, when the customer pasted one. */
+  locationUrl?: string;
+  /** "General" or "Commercial". */
+  clientType?: string;
+  /** Item name + already-formatted price, e.g. { name: "Shirts", price: "£5.00" }. */
+  items: { name: string; price: string }[];
+  /** Already-formatted order total, e.g. "£15.00". */
+  total: string;
+}
+
 /** View model for the admin enquiry table (text already formatted). */
 export interface AdminEnquiry {
   id: string;
-  /** Short human reference, e.g. ENQ-3F9C2A. */
+  /** Short human reference, e.g. ENQ-3F9C2A (orders use ORD-XXXXXX). */
   reference: string;
   name: string;
   email: string;
@@ -63,6 +92,8 @@ export interface AdminEnquiry {
   message: string;
   date: string;
   status: EnquiryStatus;
+  /** Only present when `type === "order"`. */
+  order?: AdminEnquiryOrder;
 }
 
 export const statusMeta: Record<
@@ -84,6 +115,7 @@ export const typeMeta: Record<
 > = {
   contact: { label: "Contact", className: "bg-navy/5 text-navy/70" },
   commercial: { label: "Commercial", className: "bg-teal/10 text-teal-dark" },
+  order: { label: "Order", className: "bg-sage/15 text-sage-dark" },
 };
 
 /** "£4.50", or "£TBC" while a price has not been confirmed. */
@@ -112,11 +144,15 @@ export function formatEnquiryDate(isoDate: string): string {
 
 /** Map a database row to the admin table view model. */
 export function toAdminEnquiry(row: EnquiryRow): AdminEnquiry {
+  const isOrder = row.type === "order";
+
   return {
     id: row.id,
-    reference: `ENQ-${row.id.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
+    reference:
+      row.order_ref?.trim() ||
+      `ENQ-${row.id.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
     name: row.full_name,
-    email: row.email,
+    email: row.email?.trim() || "Not provided",
     phone: row.phone?.trim() || "Not provided",
     postcode: row.postcode ?? undefined,
     business: row.business_name ?? undefined,
@@ -124,6 +160,20 @@ export function toAdminEnquiry(row: EnquiryRow): AdminEnquiry {
     message: row.message?.trim() || "No message provided.",
     date: formatEnquiryDate(row.created_at),
     status: row.status,
+    order: isOrder
+      ? {
+          address: row.address?.trim() || "Not provided",
+          locationUrl: row.location_url?.trim() || undefined,
+          clientType: row.client_type
+            ? orderClientTypeLabels[row.client_type]
+            : undefined,
+          items: (row.items ?? []).map((item) => ({
+            name: item.name,
+            price: formatPrice(item.pricePence),
+          })),
+          total: formatPrice(row.total_pence ?? 0),
+        }
+      : undefined,
   };
 }
 
@@ -137,6 +187,25 @@ export function toPhoneHref(display: string | null | undefined): string {
   const digits = (display ?? "").replace(/[^\d+]/g, "");
 
   return digits ? `tel:${digits}` : site.phone.href;
+}
+
+/**
+ * `wa.me` href for a display number, e.g. "07541 907685" → "https://wa.me/447541907685".
+ *
+ * `wa.me` only accepts international format, so a UK number that still starts
+ * with the trunk "0" has it swapped for the 44 country code. Already
+ * international numbers ("+44 …", "4475 …") are passed through unchanged.
+ */
+export function toWhatsAppHref(display: string | null | undefined): string {
+  const digits = (display ?? "").replace(/\D/g, "");
+
+  if (!digits) return site.whatsapp.href;
+
+  const international = digits.startsWith("0")
+    ? `44${digits.slice(1)}`
+    : digits;
+
+  return `https://wa.me/${international}`;
 }
 
 /**

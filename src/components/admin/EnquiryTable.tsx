@@ -12,12 +12,21 @@ const filters: { value: EnquiryFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "contact", label: "Contact" },
   { value: "commercial", label: "Commercial" },
+  { value: "order", label: "Orders" },
 ];
 
 function countFor(enquiries: AdminEnquiry[], filter: EnquiryFilter) {
   return filter === "all"
     ? enquiries.length
     : enquiries.filter((enquiry) => enquiry.type === filter).length;
+}
+
+/**
+ * `toAdminEnquiry()` writes "Not provided" for orders placed without an email
+ * address, and a `mailto:` link to that text would be useless.
+ */
+function hasEmail(email: string) {
+  return email.includes("@");
 }
 
 /**
@@ -129,12 +138,16 @@ export function EnquiryTable({ enquiries: allEnquiries }: { enquiries: AdminEnqu
                     </th>
 
                     <td className="px-5 py-4 text-sm text-navy/70">
-                      <a
-                        href={`mailto:${enquiry.email}`}
-                        className="transition-colors hover:text-teal"
-                      >
-                        {enquiry.email}
-                      </a>
+                      {hasEmail(enquiry.email) ? (
+                        <a
+                          href={`mailto:${enquiry.email}`}
+                          className="transition-colors hover:text-teal"
+                        >
+                          {enquiry.email}
+                        </a>
+                      ) : (
+                        <span className="text-navy/40">{enquiry.email}</span>
+                      )}
                     </td>
 
                     <td className="px-5 py-4">
@@ -182,6 +195,69 @@ export function EnquiryTable({ enquiries: allEnquiries }: { enquiries: AdminEnqu
                           <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-navy/70">
                             {enquiry.message}
                           </p>
+
+                          {enquiry.order ? (
+                            <div className="mt-4 rounded-xl border border-teal/15 bg-teal/[0.04] p-4">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-navy/40">
+                                  Order · {enquiry.reference}
+                                </p>
+                                <p className="text-sm font-bold text-navy">
+                                  {enquiry.order.total}
+                                </p>
+                              </div>
+
+                              <ul className="mt-3 space-y-1.5">
+                                {enquiry.order.items.map((item) => (
+                                  <li
+                                    key={item.name}
+                                    className="flex items-center justify-between gap-3 text-sm text-navy/70"
+                                  >
+                                    <span>{item.name}</span>
+                                    <span className="font-medium text-navy">
+                                      {item.price}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+
+                              <dl className="mt-3 grid gap-3 border-t border-teal/15 pt-3 text-sm sm:grid-cols-2">
+                                <div>
+                                  <dt className="text-xs text-navy/45">
+                                    Collection address
+                                  </dt>
+                                  <dd className="mt-0.5 font-medium text-navy">
+                                    {enquiry.order.address}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="text-xs text-navy/45">
+                                    Customer type
+                                  </dt>
+                                  <dd className="mt-0.5 font-medium text-navy">
+                                    {enquiry.order.clientType ?? "Not provided"}
+                                  </dd>
+                                </div>
+                                {enquiry.order.locationUrl ? (
+                                  <div className="sm:col-span-2">
+                                    <dt className="text-xs text-navy/45">
+                                      Location link
+                                    </dt>
+                                    <dd className="mt-0.5">
+                                      <a
+                                        href={enquiry.order.locationUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="break-all font-medium text-teal transition-colors hover:text-teal-dark"
+                                      >
+                                        Open in maps
+                                      </a>
+                                    </dd>
+                                  </div>
+                                ) : null}
+                              </dl>
+                            </div>
+                          ) : null}
 
                           <dl className="mt-4 grid gap-3 border-t border-navy/5 pt-3 text-sm sm:grid-cols-3">
                             <div>

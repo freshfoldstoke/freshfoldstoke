@@ -16,7 +16,7 @@ export default function AdminEnquiriesPage() {
       <AdminPageHeader
         eyebrow="Inbox"
         title="Enquiries"
-        description="Every contact and commercial enquiry submitted through the website, newest first."
+        description="Every contact, commercial and online order submitted through the website, newest first."
       />
 
       <Suspense fallback={<EnquiriesSkeleton />}>

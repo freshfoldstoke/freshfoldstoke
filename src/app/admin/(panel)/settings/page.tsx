@@ -8,11 +8,20 @@ import {
   Link2,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
 } from "lucide-react";
+import type { ComponentType } from "react";
+import {
+  FacebookIcon,
+  InstagramIcon,
+  TwitterIcon,
+  YoutubeIcon,
+} from "@/components/brand/social-icons";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ShowcaseSettingsCard } from "@/components/admin/ShowcaseSettingsCard";
 import { getAdminSiteSettings } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Settings | Fresh Fold Admin",
@@ -54,6 +63,24 @@ async function SettingsContent() {
     { icon: Car, label: "Parking", value: settings.parking },
     { icon: Link2, label: "Directions link", value: settings.directions_url },
   ].filter((detail) => detail.value);
+
+  const channels: {
+    icon: ComponentType<{ className?: string }>;
+    label: string;
+    value: string;
+  }[] = [
+    { icon: MessageCircle, label: "WhatsApp", value: settings.whatsapp },
+    { icon: Phone, label: "Top bar phone", value: settings.top_bar_phone },
+    { icon: MapPin, label: "Top bar address", value: settings.top_bar_address },
+    { icon: FacebookIcon, label: "Facebook", value: settings.social_facebook },
+    {
+      icon: InstagramIcon,
+      label: "Instagram",
+      value: settings.social_instagram,
+    },
+    { icon: TwitterIcon, label: "Twitter / X", value: settings.social_twitter },
+    { icon: YoutubeIcon, label: "YouTube", value: settings.social_youtube },
+  ];
 
   return (
     <>
@@ -133,6 +160,44 @@ async function SettingsContent() {
         </section>
       </div>
 
+      <section className="mt-4 rounded-2xl border border-navy/5 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-bold tracking-tight text-navy">
+          Top bar &amp; social channels
+        </h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-navy/60">
+          Shown in the strip above the header on every page, in the floating
+          WhatsApp button and in the footer. Leave a social link empty and the
+          icon points at{" "}
+          <code className="rounded bg-navy/5 px-1.5 py-0.5 text-xs text-navy/70">
+            #
+          </code>{" "}
+          until the real profile URL is added.
+        </p>
+
+        <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {channels.map(({ icon: Icon, label, value }) => (
+            <div key={label} className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy/5 text-navy/60">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-navy/40">
+                  {label}
+                </dt>
+                <dd
+                  className={cn(
+                    "mt-0.5 break-all text-sm font-medium",
+                    value ? "text-navy" : "text-navy/35",
+                  )}
+                >
+                  {value || "Not set"}
+                </dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      </section>
+
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-navy/5 bg-white p-5 shadow-sm">
           <h2 className="text-base font-bold tracking-tight text-navy">
@@ -154,6 +219,10 @@ async function SettingsContent() {
             <li className="rounded-xl bg-navy/[0.02] px-3 py-2">
               Commercial form → saved to the inbox and emailed (subject prefixed
               “Commercial”)
+            </li>
+            <li className="rounded-xl bg-navy/[0.02] px-3 py-2">
+              Order form → saved with the item list, total and ORD- reference,
+              then emailed (subject prefixed “Order”)
             </li>
             <li className="rounded-xl bg-navy/[0.02] px-3 py-2">
               Replies go straight to the customer via{" "}

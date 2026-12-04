@@ -9,6 +9,7 @@ import {
   type ServiceRow,
 } from "@/lib/data";
 import { getEnquiryToEmail } from "@/lib/resend";
+import type { OrderClientType, OrderItem } from "@/lib/order-items";
 import { site } from "@/lib/site";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
@@ -36,6 +37,9 @@ export interface DataResult<T> {
 }
 
 const ENQUIRY_COLUMNS =
+  "id, type, full_name, business_name, email, phone, postcode, message, status, created_at, address, location_url, client_type, items, total_pence, order_ref";
+/** Columns that exist before the Phase 2 migration — see `getAdminEnquiries`. */
+const BASE_ENQUIRY_COLUMNS =
   "id, type, full_name, business_name, email, phone, postcode, message, status, created_at";
 const PRICING_COLUMNS =
   "id, service_name, capacity, price_pence, is_active, sort_order";
@@ -55,6 +59,14 @@ const fallbackSiteSettings: SiteSettings = {
     .map((entry) => `${entry.day} ${entry.time}`)
     .join(" · "),
   directions_url: site.directionsUrl,
+  // Top bar + social links (Phase 2). Empty socials render as "#" until the
+  // client sends the real profiles over via Admin → Settings.
+  top_bar_address: site.address.oneLine,
+  top_bar_phone: site.phone.display,
+  social_facebook: site.socials.facebook,
+  social_instagram: site.socials.instagram,
+  social_twitter: site.socials.twitter,
+  social_youtube: site.socials.youtube,
 };
 
 // -----------------------------------------------------------------------------
@@ -168,17 +180,30 @@ export async function getAdminEnquiries(): Promise<DataResult<EnquiryRow>> {
   const supabase = await getAdminReadClient();
   if (!supabase) return { rows: sampleEnquiries, source: "sample" };
 
-  const { data, error } = await supabase
-    .from("enquiries")
-    .select(ENQUIRY_COLUMNS)
-    .order("created_at", { ascending: false });
+  const select = (columns: string) =>
+    supabase
+      .from("enquiries")
+      .select(columns)
+      .order("created_at", { ascending: false });
+
+  let { data, error } = await select(ENQUIRY_COLUMNS);
+
+  // The order columns arrive with the Phase 2 migration. Until it is applied,
+  // fall back to the original columns so real enquiries still show up.
+  if (error) {
+    console.warn(
+      "[supabase] getAdminEnquiries: order columns unavailable, retrying:",
+      error.message,
+    );
+    ({ data, error } = await select(BASE_ENQUIRY_COLUMNS));
+  }
 
   if (error) {
     console.error("[supabase] getAdminEnquiries failed, showing samples:", error);
     return { rows: sampleEnquiries, source: "sample" };
   }
 
-  return { rows: (data ?? []) as EnquiryRow[], source: "live" };
+  return { rows: (data ?? []) as unknown as EnquiryRow[], source: "live" };
 }
 
 /** Full price list, including rows that are hidden on the website. */
@@ -245,10 +270,20 @@ export interface NewEnquiry {
   type: EnquiryType;
   full_name: string;
   business_name: string | null;
-  email: string;
+  /** Null only for orders placed with a phone number but no email. */
+  email: string | null;
   phone: string | null;
   postcode: string | null;
   message: string | null;
+
+  // ----- Order-only columns (Phase 2) — left undefined by the other forms ---
+  address?: string | null;
+  location_url?: string | null;
+  client_type?: OrderClientType | null;
+  /** Server-priced snapshot: `[{ name, pricePence }]`. */
+  items?: OrderItem[] | null;
+  total_pence?: number | null;
+  order_ref?: string | null;
 }
 
 /**
