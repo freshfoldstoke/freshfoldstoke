@@ -76,3 +76,50 @@ export type ContactFormValues = z.infer<typeof contactSchema>;
 export type CommercialFormValues = z.infer<typeof commercialSchema>;
 export type OrderFormValues = z.infer<typeof orderSchema>;
 export type EnquiryPayload = z.infer<typeof enquirySchema>;
+
+// -----------------------------------------------------------------------------
+//  Admin panel
+// -----------------------------------------------------------------------------
+
+/**
+ * One of the four order-stage buttons in Admin → Orders.
+ *
+ * The stages are mapped onto `enquiries.status` in `src/lib/order-status.ts`,
+ * so nothing outside that list can ever be written to the column.
+ */
+export const orderStatusUpdateSchema = z.object({
+  id: z.uuid("Unknown order"),
+  status: z.enum([
+    "message-received",
+    "order-approved",
+    "order-received",
+    "order-dispatched",
+  ]),
+});
+
+/** One editable row of Admin → Settings → "Order items". */
+export const orderCatalogueItemSchema = z.object({
+  name: requiredText("Give the item a name").max(
+    60,
+    "Keep the item name under 60 characters",
+  ),
+  /** Integer pence, exactly like every other price in the database. */
+  pricePence: z
+    .number()
+    .int("Enter the price in pence")
+    .min(0, "A price cannot be negative")
+    .max(100000, "That price looks too high"),
+});
+
+/** The whole catalogue: at least one item, and every name unique. */
+export const orderCatalogueSchema = z
+  .array(orderCatalogueItemSchema)
+  .min(1, "Add at least one item")
+  .max(40, "That is a lot of items — please keep it under 40")
+  .refine(
+    (items) =>
+      new Set(items.map((item) => item.name.toLowerCase())).size === items.length,
+    { message: "Every item needs a different name" },
+  );
+
+export type OrderCatalogueInput = z.infer<typeof orderCatalogueSchema>;

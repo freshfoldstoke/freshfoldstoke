@@ -1,8 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { formatPrice } from "@/lib/data";
-import { orderClientTypeLabels, priceOrder, type OrderItem } from "@/lib/order-items";
-import { saveEnquiry, type NewEnquiry } from "@/lib/queries";
+import {
+  orderClientTypeLabels,
+  priceOrder,
+  type OrderItem,
+} from "@/lib/order-items";
+import {
+  readOrderCatalogue,
+  saveEnquiry,
+  type NewEnquiry,
+} from "@/lib/queries";
 import {
   getEnquiryFromEmail,
   getEnquiryToEmail,
@@ -250,7 +258,10 @@ export async function POST(request: Request) {
   let order: OrderContext | null = null;
 
   if (data.type === "order") {
-    const priced = priceOrder(data.items);
+    // Prices always come from the live catalogue (Admin → Settings → "Order
+    // items"), never from the browser.
+    const catalogue = await readOrderCatalogue();
+    const priced = priceOrder(data.items, catalogue);
 
     if (!priced) {
       return NextResponse.json(

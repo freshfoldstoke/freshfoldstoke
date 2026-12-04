@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { OrderForm } from "@/components/website/OrderForm";
 import { OrderTracking } from "@/components/website/OrderTracking";
+import { getOrderCatalogue } from "@/lib/queries";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -16,11 +17,15 @@ export const metadata: Metadata = {
 /**
  * Public order form.
  *
- * Static page — the form itself is a client component that posts to
- * `/api/send-enquiry` with `type: "order"`, which stores the order in
+ * The item list and prices come from the catalogue the shop edits in
+ * Admin → Settings → "Order items" (cached, tagged `order-items`). The form
+ * itself is a client component that posts to `/api/send-enquiry` with
+ * `type: "order"`, which re-prices the selection, stores the order in
  * `enquiries` and emails the shop.
  */
-export default function OrderPage() {
+export default async function OrderPage() {
+  const items = await getOrderCatalogue();
+
   return (
     <>
       <section className="bg-white">
@@ -32,7 +37,7 @@ export default function OrderPage() {
           />
 
           <Card className="mt-12 p-6 sm:p-8">
-            <OrderForm />
+            <OrderForm items={items} />
           </Card>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2">

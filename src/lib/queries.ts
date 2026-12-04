@@ -9,7 +9,15 @@ import {
   type ServiceRow,
 } from "@/lib/data";
 import { getEnquiryToEmail } from "@/lib/resend";
-import type { OrderClientType, OrderItem } from "@/lib/order-items";
+import {
+  ORDER_CATALOGUE_KEY,
+  orderItems as fallbackOrderItems,
+  parseOrderCatalogue,
+  serialiseOrderCatalogue,
+  type OrderClientType,
+  type OrderItem,
+} from "@/lib/order-items";
+import { orderStatusToEnquiryStatus, type OrderStatus } from "@/lib/order-status";
 import { site } from "@/lib/site";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
@@ -151,6 +159,43 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   return settings;
 }
 
+/**
+ * Order catalogue exactly as stored — deliberately not cached.
+ *
+ * Anything that prices or rewrites the catalogue uses this, so a save in
+ * Admin → Settings → "Order items" takes effect on the next order instead of
+ * waiting for the cache tag to go stale.
+ */
+export async function readOrderCatalogue(): Promise<OrderItem[]> {
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return [...fallbackOrderItems];
+
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("value")
+    .eq("key", ORDER_CATALOGUE_KEY)
+    .maybeSingle();
+
+  if (error) {
+    console.error(
+      "[supabase] readOrderCatalogue failed, using order-items.ts:",
+      error,
+    );
+    return [...fallbackOrderItems];
+  }
+
+  // No row yet = the client has never saved a list, so the fallback wins.
+  return parseOrderCatalogue(data?.value) ?? [...fallbackOrderItems];
+}
+
+/** Item names + prices for the public order form. */
+export async function getOrderCatalogue(): Promise<OrderItem[]> {
+  "use cache";
+  cacheTag("order-items");
+  cacheLife("hours");
+  return readOrderCatalogue();
+}
+
 // -----------------------------------------------------------------------------
 //  Admin reads — always fresh, service-role key (the proxy already gate-keeps
 //  /admin, and these run server-side only).
@@ -204,6 +249,17 @@ export async function getAdminEnquiries(): Promise<DataResult<EnquiryRow>> {
   }
 
   return { rows: (data ?? []) as unknown as EnquiryRow[], source: "live" };
+}
+
+/**
+ * Orders only, newest first, for Admin → Orders.
+ *
+ * Reuses the enquiries read so the pre-migration fallback (base columns) works
+ * exactly the same here — an order with no `items`/`total_pence` still renders.
+ */
+export async function getAdminOrders(): Promise<DataResult<EnquiryRow>> {
+  const { rows, source } = await getAdminEnquiries();
+  return { rows: rows.filter((row) => row.type === "order"), source };
 }
 
 /** Full price list, including rows that are hidden on the website. */
@@ -308,5 +364,70 @@ export async function saveEnquiry(enquiry: NewEnquiry): Promise<boolean> {
   }
 
   return true;
+}
+
+/**
+ * Move an order to the next stage of the shop workflow.
+ *
+ * The four order stages live in the existing `status` column (mapped in
+ * `src/lib/order-status.ts`), so the buttons work without a schema change.
+ * Returns `false` when the write did not happen — the API route then tells the
+ * admin instead of pretending the customer has been updated.
+ */
+export async function updateOrderStatus(
+  id: string,
+  status: OrderStatus,
+): Promise<boolean> {
+  const supabase = await getAdminReadClient();
+
+  if (!supabase) {
+    console.warn("[supabase] Not configured — order status not saved.");
+    return false;
+  }
+
+  const { error } = await supabase
+    .from("enquiries")
+    .update({ status: orderStatusToEnquiryStatus(status) })
+    .eq("id", id)
+    .eq("type", "order");
+
+  if (error) {
+    console.error("[supabase] updateOrderStatus failed:", error);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Replace the order catalogue (Admin → Settings → "Order items").
+ *
+ * One JSON row in `site_settings` — no schema change, and protected by the same
+ * RLS policies as every other setting. Returns the saved list so the card can
+ * show exactly what is now live on `/order`.
+ */
+export async function saveOrderCatalogue(
+  items: OrderItem[],
+): Promise<OrderItem[] | null> {
+  const supabase = await getAdminReadClient();
+
+  if (!supabase) {
+    console.warn("[supabase] Not configured — order items not saved.");
+    return null;
+  }
+
+  const { error } = await supabase
+    .from("site_settings")
+    .upsert(
+      { key: ORDER_CATALOGUE_KEY, value: serialiseOrderCatalogue(items) },
+      { onConflict: "key" },
+    );
+
+  if (error) {
+    console.error("[supabase] saveOrderCatalogue failed:", error);
+    return null;
+  }
+
+  return items;
 }
 

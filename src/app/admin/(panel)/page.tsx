@@ -23,6 +23,11 @@ const quickActions = [
     description: "Reply to new contact and commercial requests.",
   },
   {
+    href: "/admin/orders",
+    label: "Update orders",
+    description: "Move an order along and message the customer on WhatsApp.",
+  },
+  {
     href: "/admin/pricing",
     label: "Update prices",
     description: "Confirm the £TBC rows on the public pricing page.",

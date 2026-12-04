@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { ChevronDown, Eye, Inbox } from "lucide-react";
-import { StatusBadge, TypeBadge } from "./EnquiryBadges";
+import { StatusBadge, TypeBadge, OrderStatusBadge } from "./EnquiryBadges";
 import type { AdminEnquiry, EnquiryType } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
@@ -159,7 +159,11 @@ export function EnquiryTable({ enquiries: allEnquiries }: { enquiries: AdminEnqu
                     </td>
 
                     <td className="px-5 py-4">
-                      <StatusBadge status={enquiry.status} />
+                      {enquiry.orderStatus ? (
+                        <OrderStatusBadge status={enquiry.orderStatus} />
+                      ) : (
+                        <StatusBadge status={enquiry.status} />
+                      )}
                     </td>
 
                     <td className="px-5 py-4 text-right">

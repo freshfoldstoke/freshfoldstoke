@@ -372,7 +372,10 @@ values
   ('social_facebook',  ''),
   ('social_instagram', ''),
   ('social_twitter',   ''),
-  ('social_youtube',   '')
+  ('social_youtube',   ''),
+  -- Items + prices on the public /order form (Admin → Settings → "Order items"
+  -- rewrites this JSON row). `src/lib/order-items.ts` is the fallback.
+  ('order_items',     '[{"name":"Pillow","pricePence":500},{"name":"Bed Sheets","pricePence":500},{"name":"Pants","pricePence":500},{"name":"Shirts","pricePence":500},{"name":"Trousers","pricePence":500},{"name":"Duvet","pricePence":500}]')
 on conflict (key) do nothing;
 
 -- -----------------------------------------------------------------------------

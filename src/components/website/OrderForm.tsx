@@ -8,7 +8,11 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { formatPrice } from "@/lib/data";
-import { getOrderItem, orderClientTypes, orderItems } from "@/lib/order-items";
+import {
+  orderClientTypes,
+  totalFor,
+  type OrderItem,
+} from "@/lib/order-items";
 import { orderSchema, type OrderFormValues } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
@@ -28,24 +32,17 @@ const defaultValues: OrderFormValues = {
   items: [],
 };
 
-/** Live total for the ticked items — the API re-prices everything server-side. */
-function totalFor(names: string[] | undefined): number {
-  return (names ?? []).reduce(
-    (sum, name) => sum + (getOrderItem(name)?.pricePence ?? 0),
-    0,
-  );
-}
-
 /**
  * Public order form (`/order`).
  *
  * The visitor ticks the items they need, watches the running total update, and
  * submits the order to `/api/send-enquiry` with `type: "order"`. The route
- * re-prices the selection from `src/lib/order-items.ts`, stores it in
- * `enquiries` and emails the shop, so the total in the email is always the
- * server's number, never the browser's.
+ * re-prices the selection from the catalogue stored in `site_settings`
+ * (Admin → Settings → "Order items"), stores it in `enquiries` and emails the
+ * shop — the total in the email is always the server's number, never the
+ * browser's.
  */
-export function OrderForm() {
+export function OrderForm({ items }: { items: readonly OrderItem[] }) {
   const [status, setStatus] = useState<SubmitStatus>({ state: "idle" });
 
   const {
@@ -62,7 +59,7 @@ export function OrderForm() {
   // `useWatch` (not the returned `watch()`) so the React Compiler can memoise
   // this component — see the react-hooks/incompatible-library lint rule.
   const selectedItems = useWatch({ control, name: "items" }) ?? [];
-  const total = totalFor(selectedItems);
+  const total = totalFor(selectedItems, items);
   const itemsError = (errors.items as { message?: string } | undefined)?.message;
 
   async function onSubmit(values: OrderFormValues) {
@@ -187,7 +184,7 @@ export function OrderForm() {
         </legend>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          {orderItems.map((item) => {
+          {items.map((item) => {
             const inputId = `order-item-${item.name
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, "-")}`;

@@ -10,6 +10,7 @@
 
 import type { OrderClientType, OrderItem } from "@/lib/order-items";
 import { orderClientTypeLabels } from "@/lib/order-items";
+import { orderStatusFromEnquiryStatus, type OrderStatus } from "@/lib/order-status";
 import { site } from "@/lib/site";
 
 export type EnquiryType = "contact" | "commercial" | "order";
@@ -94,6 +95,39 @@ export interface AdminEnquiry {
   status: EnquiryStatus;
   /** Only present when `type === "order"`. */
   order?: AdminEnquiryOrder;
+  /** Lifecycle stage — only present when `type === "order"`. */
+  orderStatus?: OrderStatus;
+}
+
+/**
+ * View model for the Admin → Orders table (text already formatted).
+ *
+ * Same row as `AdminEnquiry`, but resolved to the order workflow: the four
+ * shop-facing stages instead of the generic enquiry statuses.
+ */
+export interface AdminOrder {
+  id: string;
+  /** Customer-facing reference, e.g. ORD-3F9C2A. */
+  reference: string;
+  name: string;
+  email: string;
+  phone: string;
+  /** "3 Dec 2026". */
+  date: string;
+  /** Raw ISO timestamp (relative times in the detail panel). */
+  createdAt: string;
+  /** Item name + already-formatted price. */
+  items: { name: string; price: string }[];
+  /** Already-formatted order total, e.g. "£15.00". */
+  total: string;
+  totalPence: number;
+  status: OrderStatus;
+  clientType: OrderClientType;
+  clientTypeLabel: string;
+  address: string;
+  locationUrl?: string;
+  /** Plain-text summary stored with the row (what was emailed to the shop). */
+  message: string;
 }
 
 export const statusMeta: Record<
@@ -174,6 +208,39 @@ export function toAdminEnquiry(row: EnquiryRow): AdminEnquiry {
           total: formatPrice(row.total_pence ?? 0),
         }
       : undefined,
+    orderStatus: isOrder ? orderStatusFromEnquiryStatus(row.status) : undefined,
+  };
+}
+
+/** Map a database row to the Admin → Orders view model. */
+export function toAdminOrder(row: EnquiryRow): AdminOrder {
+  // Rows written before `client_type` existed (or by an older form) are
+  // personal orders, which is the General tab.
+  const clientType: OrderClientType =
+    row.client_type === "commercial" ? "commercial" : "general";
+
+  return {
+    id: row.id,
+    reference:
+      row.order_ref?.trim() ||
+      `ORD-${row.id.replace(/-/g, "").slice(0, 6).toUpperCase()}`,
+    name: row.full_name,
+    email: row.email?.trim() || "Not provided",
+    phone: row.phone?.trim() || "Not provided",
+    date: formatEnquiryDate(row.created_at),
+    createdAt: row.created_at,
+    items: (row.items ?? []).map((item) => ({
+      name: item.name,
+      price: formatPrice(item.pricePence),
+    })),
+    total: formatPrice(row.total_pence ?? 0),
+    totalPence: row.total_pence ?? 0,
+    status: orderStatusFromEnquiryStatus(row.status),
+    clientType,
+    clientTypeLabel: orderClientTypeLabels[clientType],
+    address: row.address?.trim() || "Not provided",
+    locationUrl: row.location_url?.trim() || undefined,
+    message: row.message?.trim() || "",
   };
 }
 
@@ -206,6 +273,19 @@ export function toWhatsAppHref(display: string | null | undefined): string {
     : digits;
 
   return `https://wa.me/${international}`;
+}
+
+/**
+ * `wa.me` link with the message pre-filled.
+ *
+ * Used by Admin → Orders, where tapping a status button opens WhatsApp with the
+ * customer's number and the standard wording already in the composer.
+ */
+export function toWhatsAppMessageHref(
+  display: string | null | undefined,
+  message: string,
+): string {
+  return `${toWhatsAppHref(display)}?text=${encodeURIComponent(message)}`;
 }
 
 /**

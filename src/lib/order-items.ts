@@ -1,14 +1,14 @@
 /**
  * Catalogue used by the public order form (`/order`).
  *
- * The list is static for now: the visitor ticks the items they want, the form
- * adds the prices up live, and the API route re-prices the selection from this
- * same file — the browser never decides what an order costs.
+ * `orderItems` below is the **fallback**: Admin → Settings → "Order items"
+ * stores the live list as JSON in `site_settings` (key `order_items`), and
+ * `getOrderCatalogue()` in `src/lib/queries.ts` reads it. The catalogue is
+ * always re-read on the server before an order is priced, so the browser only
+ * ever sends item *names* and can never decide what an order costs.
  *
- * ⚠️ Prices are placeholders (£5.00 per item, from the client brief) until the
- * per-item pricing screen lands, exactly like the `pricing` table renders
- * "£TBC" while a price is unconfirmed. Change them here and both the form and
- * the confirmation email update together.
+ * ⚠️ The prices here (from the client brief) are only used until the client
+ * saves their own list in Admin → Settings.
  */
 
 export type OrderClientType = "general" | "commercial";
@@ -35,25 +35,32 @@ export const orderItemNames = orderItems.map((item) => item.name) as [
   ...string[],
 ];
 
+/** `site_settings` key that holds the admin-edited catalogue (JSON). */
+export const ORDER_CATALOGUE_KEY = "order_items";
+
 /** Look an item up by name (case-insensitive, trimmed). */
-export function getOrderItem(name: string): OrderItem | undefined {
+export function getOrderItem(
+  name: string,
+  catalogue: readonly OrderItem[] = orderItems,
+): OrderItem | undefined {
   const needle = name.trim().toLowerCase();
-  return orderItems.find((item) => item.name.toLowerCase() === needle);
+  return catalogue.find((item) => item.name.toLowerCase() === needle);
 }
 
 /**
- * Price a list of item names.
+ * Price a list of item names against a catalogue.
  *
  * Returns `null` as soon as one name is not in the catalogue, so the API can
  * reject a tampered payload instead of quietly charging for part of it.
  */
 export function priceOrder(
   names: string[],
+  catalogue: readonly OrderItem[] = orderItems,
 ): { items: OrderItem[]; totalPence: number } | null {
   const items: OrderItem[] = [];
 
   for (const name of names) {
-    const item = getOrderItem(name);
+    const item = getOrderItem(name, catalogue);
     if (!item) return null;
     // Ticking the same box twice is still one item.
     if (items.some((existing) => existing.name === item.name)) continue;
@@ -66,6 +73,59 @@ export function priceOrder(
     items,
     totalPence: items.reduce((sum, item) => sum + item.pricePence, 0),
   };
+}
+
+/** Running total for the live summary on the order form (unknown names skip). */
+export function totalFor(
+  names: readonly string[],
+  catalogue: readonly OrderItem[] = orderItems,
+): number {
+  return names.reduce((sum, name) => {
+    const item = getOrderItem(name, catalogue);
+    return item ? sum + item.pricePence : sum;
+  }, 0);
+}
+
+/**
+ * Validate the JSON stored under `order_items`.
+ *
+ * Returns `null` when the setting is missing or malformed, so callers fall back
+ * to `orderItems` instead of showing the shop an empty catalogue.
+ */
+export function parseOrderCatalogue(raw: unknown): OrderItem[] | null {
+  let parsed: unknown = raw;
+
+  if (typeof raw === "string") {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  if (!Array.isArray(parsed)) return null;
+
+  const items: OrderItem[] = [];
+
+  for (const entry of parsed) {
+    if (!entry || typeof entry !== "object") return null;
+    const { name, pricePence } = entry as Record<string, unknown>;
+    if (typeof name !== "string" || !name.trim()) return null;
+    if (typeof pricePence !== "number" || !Number.isInteger(pricePence)) return null;
+    if (pricePence < 0) return null;
+    // Silently drop duplicates instead of failing the whole catalogue.
+    if (items.some((existing) => existing.name === name.trim())) continue;
+    items.push({ name: name.trim(), pricePence });
+  }
+
+  return items.length > 0 ? items : null;
+}
+
+/** Stable JSON for `site_settings.value` — the shape `parseOrderCatalogue` reads. */
+export function serialiseOrderCatalogue(items: readonly OrderItem[]): string {
+  return JSON.stringify(
+    items.map((item) => ({ name: item.name, pricePence: item.pricePence })),
+  );
 }
 
 /** Human label for the client-type select. */

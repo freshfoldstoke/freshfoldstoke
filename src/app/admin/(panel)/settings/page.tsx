@@ -19,8 +19,9 @@ import {
   YoutubeIcon,
 } from "@/components/brand/social-icons";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { OrderItemsCard } from "@/components/admin/OrderItemsCard";
 import { ShowcaseSettingsCard } from "@/components/admin/ShowcaseSettingsCard";
-import { getAdminSiteSettings } from "@/lib/queries";
+import { getAdminSiteSettings, getOrderCatalogue } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -46,7 +47,10 @@ export default function AdminSettingsPage() {
 }
 
 async function SettingsContent() {
-  const { rows, source } = await getAdminSiteSettings();
+  const [{ rows, source }, catalogue] = await Promise.all([
+    getAdminSiteSettings(),
+    getOrderCatalogue(),
+  ]);
   const settings = Object.fromEntries(
     rows.map((row) => [row.key, row.value ?? ""]),
   ) as Record<string, string>;
@@ -197,6 +201,8 @@ async function SettingsContent() {
           ))}
         </dl>
       </section>
+
+      <OrderItemsCard items={catalogue} />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-navy/5 bg-white p-5 shadow-sm">

@@ -1,4 +1,5 @@
 import {
+  ClipboardList,
   Inbox,
   LayoutDashboard,
   Settings,
@@ -17,6 +18,7 @@ export interface AdminNavItem {
 export const adminNavItems: AdminNavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/enquiries", label: "Enquiries", icon: Inbox },
+  { href: "/admin/orders", label: "Orders", icon: ClipboardList },
   { href: "/admin/pricing", label: "Pricing", icon: Tags },
   { href: "/admin/services", label: "Services", icon: Sparkles },
   { href: "/admin/settings", label: "Settings", icon: Settings },

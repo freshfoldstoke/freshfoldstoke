@@ -82,3 +82,27 @@ where key = 'directions_url';
 update public.site_settings
 set value = '07541 907685'
 where key = 'phone' and value = '01782 000000';
+
+-- 4. Order stages -------------------------------------------------------------
+-- Admin → Orders moves an order through four stages, but they are stored in the
+-- existing `status` column — no new column and no new constraint, so nothing to
+-- run here. The mapping lives in `src/lib/order-status.ts`:
+--
+--   Message Received (new)           Order Received   (quoted)
+--   Order Approved   (in-progress)   Order Dispatched (closed)
+--
+-- Keeping the original values means the pre-existing enquiries list, filters and
+-- counts keep working exactly as they did.
+
+-- 5. Order catalogue ----------------------------------------------------------
+-- Items + prices on the public /order form. Admin → Settings → "Order items"
+-- rewrites this single JSON row, so the shop can add an item or change a price
+-- without a schema change. `src/lib/order-items.ts` holds the same list as the
+-- fallback used when this row is missing.
+insert into public.site_settings (key, value)
+values (
+  'order_items',
+  '[{"name":"Pillow","pricePence":500},{"name":"Bed Sheets","pricePence":500},{"name":"Pants","pricePence":500},{"name":"Shirts","pricePence":500},{"name":"Trousers","pricePence":500},{"name":"Duvet","pricePence":500}]'
+)
+on conflict (key) do nothing;
+
