@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Sparkles } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { cn } from "@/lib/utils";
 
 const DIRECTIONS_URL =
   "https://www.google.com/maps/search/?api=1&query=FreshFold+Laundry+Stoke-on-Trent";
@@ -29,12 +30,13 @@ export function Hero() {
         {/* Left: logo, then copy + CTAs */}
         <div className="text-center lg:text-left">
           {/* Full cut-out logo, shown whole — sits under the navbar rule and
-              above the trust pill */}
+              above the trust pill, with water bubbles rising around it */}
           <div className="flex justify-center lg:justify-start">
             <BrandMark
               variant="lockup"
               size="lg"
               priority
+              bubbles
               className="h-20 sm:h-24 lg:h-28"
             />
           </div>
@@ -55,15 +57,19 @@ export function Hero() {
             Stoke-on-Trent.
           </p>
 
-          <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center lg:justify-start">
-            <Link href="/pricing" className={primaryCta}>
+          {/* Below `lg` the buttons share the row edge-to-edge, so the last
+              button's right edge sits on the same vertical line as the poster
+              (and as the navbar's Get Directions button once the layout splits
+              into two columns). */}
+          <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center lg:justify-start">
+            <Link href="/pricing" className={cn(primaryCta, "sm:flex-1 lg:flex-none")}>
               View Prices
             </Link>
             <a
               href={DIRECTIONS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className={secondaryCta}
+              className={cn(secondaryCta, "sm:flex-1 lg:flex-none")}
             >
               <MapPin className="h-5 w-5" aria-hidden="true" />
               Get Directions
@@ -71,15 +77,17 @@ export function Hero() {
           </div>
         </div>
 
-        {/* Right: shop poster, no frame — just the photo with soft corners */}
-        <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
+        {/* Right: shop poster, no frame — just the photo with soft corners.
+            Full column width, so its right edge lands exactly on the page's
+            content line (the same line the navbar button ends on). */}
+        <div className="relative w-full">
           <Image
             src="/hero-shop.jpg"
             alt="Fresh Fold Stoke – premium laundry and cleaning services, with freshly folded towels ready for collection"
             width={1672}
             height={941}
             priority
-            sizes="(min-width: 1024px) 40rem, (min-width: 640px) 36rem, 100vw"
+            sizes="(min-width: 1024px) 620px, 100vw"
             className="h-auto w-full rounded-3xl shadow-lg shadow-navy/10"
           />
 

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,8 @@ interface BrandMarkProps {
   /** Set on the hero lock-up so Next.js preloads it with the first paint. */
   priority?: boolean;
   variant?: BrandMarkVariant;
+  /** Adds the rising water bubbles around the `lockup` artwork (hero only). */
+  bubbles?: boolean;
   className?: string;
 }
 
@@ -61,6 +64,21 @@ const stickerShadow = {
 };
 
 /**
+ * Bubble halo for the lock-up. Every dot sits just outside the artwork's box
+ * (or under its bottom edge), so the FRESH FOLD lettering is never covered.
+ * Durations and delays are deliberately mismatched so they never pulse in
+ * unison — see `.ff-bubble` / `ff-bubble-rise` in globals.css.
+ */
+const lockupBubbles = [
+  { position: "-left-3 top-[14%] h-2 w-2", duration: "6.5s", delay: "0s" },
+  { position: "-left-3 top-[46%] h-1.5 w-1.5", duration: "8s", delay: "1.6s" },
+  { position: "left-[10%] bottom-[-8px] h-1.5 w-1.5", duration: "5.5s", delay: "3.1s" },
+  { position: "-right-3 top-[22%] h-2.5 w-2.5", duration: "7.5s", delay: "0.9s" },
+  { position: "-right-3 top-[58%] h-1.5 w-1.5", duration: "6s", delay: "2.4s" },
+  { position: "right-[18%] bottom-[-6px] h-2 w-2", duration: "7s", delay: "4.2s" },
+];
+
+/**
  * Brand lock-up: the Fresh Fold mascot sticker plus the wordmark.
  *
  * Both PNGs are background-free cut-outs of the original artwork
@@ -72,6 +90,7 @@ export function BrandMark({
   size = "md",
   priority = false,
   variant = "mascot",
+  bubbles = false,
   className,
 }: BrandMarkProps) {
   const wordmark = (
@@ -127,7 +146,31 @@ export function BrandMark({
   );
 
   if (variant === "lockup") {
-    return sticker;
+    if (!bubbles) {
+      return sticker;
+    }
+
+    return (
+      <span className="relative inline-flex">
+        {sticker}
+
+        {/* Decorative only: bubbles rising around the artwork */}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0">
+          {lockupBubbles.map((bubble) => (
+            <span
+              key={bubble.position}
+              className={cn("ff-bubble", bubble.position)}
+              style={
+                {
+                  "--ff-bubble-duration": bubble.duration,
+                  "--ff-bubble-delay": bubble.delay,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </span>
+      </span>
+    );
   }
 
   return (
