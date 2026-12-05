@@ -13,7 +13,7 @@ const items = [
  */
 export function TrustBar() {
   return (
-    <section className="border-y border-navy/5 bg-white">
+    <section data-ff-band="trust" className="border-y border-navy/5 bg-white">
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:gap-8">
         {items.map(({ icon: Icon, label }) => (
           <div key={label} className="flex items-center gap-3">

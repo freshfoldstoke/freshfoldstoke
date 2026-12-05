@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function FaqsPage() {
   return (
-    <section className="bg-bg">
+    <section data-ff-band="faqs" className="bg-bg">
       <div className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 lg:py-24">
         <SectionHeading
           eyebrow="FAQs"

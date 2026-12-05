@@ -14,7 +14,7 @@ export function Footer({ settings }: { settings: SiteSettings }) {
   const address = settings.address?.trim();
 
   return (
-    <footer className="border-t border-white/10 bg-navy text-white/80">
+    <footer data-ff-band="footer" className="border-t border-white/10 bg-navy text-white/80">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
           <Link

@@ -18,7 +18,7 @@ export default async function PricingPage() {
   const pricing = await getPricing();
 
   return (
-    <section className="bg-bg">
+    <section data-ff-band="pricing" className="bg-bg">
       <div className="mx-auto w-full max-w-4xl px-4 py-16 sm:px-6 lg:py-24">
         <SectionHeading
           eyebrow="Pricing"

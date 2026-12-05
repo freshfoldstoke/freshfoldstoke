@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <>
-      <section className="bg-white">
+      <section data-ff-band="contact" className="bg-white">
         <div className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 lg:py-24">
           <SectionHeading
             eyebrow="Contact"

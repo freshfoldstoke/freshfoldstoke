@@ -33,7 +33,7 @@ const steps = [
  */
 export function HowItWorks() {
   return (
-    <section className="bg-bg">
+    <section data-ff-band="how" className="bg-bg">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
         <SectionHeading
           eyebrow="Simple Process"

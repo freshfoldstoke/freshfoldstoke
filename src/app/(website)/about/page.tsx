@@ -37,7 +37,7 @@ const galleryGridClass =
 
 export default function AboutPage() {
   return (
-    <section className="bg-bg">
+    <section data-ff-band="about" className="bg-bg">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
         <SectionHeading eyebrow="About Us" title="About Fresh Fold" />
 

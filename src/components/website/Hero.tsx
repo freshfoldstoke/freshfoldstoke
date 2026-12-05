@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { MapPin, Sparkles } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { containerRail } from "@/lib/layout";
@@ -23,13 +24,71 @@ const secondaryCta =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy " +
   "focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
+/**
+ * Decoration layer for the hero.
+ *
+ * Rising bubbles and soft leaves painted with plain CSS — the layer is hidden
+ * (`display: none`) unless Admin → Settings → "Website Decoration" is on, so the
+ * default website does not change at all. Timings are deliberately mismatched so
+ * the bubbles never pulse in unison; `prefers-reduced-motion` holds them still.
+ */
+const heroBubbles = [
+  { position: "left-[6%] top-[16%]", size: "20px", duration: "16s", delay: "0s" },
+  { position: "left-[24%] top-[68%]", size: "11px", duration: "13s", delay: "1.4s" },
+  { position: "left-[42%] top-[10%]", size: "15px", duration: "18s", delay: "0.8s" },
+  { position: "right-[16%] top-[72%]", size: "22px", duration: "15s", delay: "2.2s" },
+  { position: "right-[7%] top-[20%]", size: "13px", duration: "17s", delay: "3s" },
+  { position: "right-[34%] bottom-[6%]", size: "17px", duration: "14s", delay: "1.1s" },
+];
+
+/** Soft green leaves tucked into the hero corners (same opt-in decoration). */
+const heroLeaves = [
+  { position: "-right-10 -top-14", size: "160px", rotate: "26deg" },
+  { position: "-left-12 -bottom-20", size: "200px", rotate: "-18deg" },
+  {
+    position: "-right-10 bottom-[14%] hidden lg:block",
+    size: "110px",
+    rotate: "64deg",
+  },
+];
+
 export async function Hero() {
   const settings = await getSiteSettings();
   // Business details come from the `site_settings` table (Admin → Settings).
   const directionsUrl = settings.directions_url?.trim() || site.directionsUrl;
 
   return (
-    <section className="bg-bg">
+    <section className="bg-bg" data-ff-band="hero">
+      {/* Decoration layer (bubbles + leaves) — CSS hides it while the admin's
+          "Website Decoration" switch is off. */}
+      <div aria-hidden="true" className="ff-hero-atmosphere">
+        {heroLeaves.map((leaf) => (
+          <span
+            key={leaf.position}
+            className={cn("ff-deco-leaf", leaf.position)}
+            style={
+              {
+                "--ff-leaf-size": leaf.size,
+                "--ff-leaf-rotate": leaf.rotate,
+              } as CSSProperties
+            }
+          />
+        ))}
+
+        {heroBubbles.map((bubble) => (
+          <span
+            key={bubble.position}
+            className={cn("ff-deco-bubble", bubble.position)}
+            style={
+              {
+                "--ff-deco-size": bubble.size,
+                "--ff-deco-duration": bubble.duration,
+                "--ff-deco-delay": bubble.delay,
+              } as CSSProperties
+            }
+          />
+        ))}
+      </div>
       {/* Same rail as the navbar: the poster's right edge and the navbar's
           teal Get Directions button both terminate on this exact box edge. */}
       <div

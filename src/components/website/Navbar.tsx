@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { BrandMark } from "@/components/brand/BrandMark";
 import { containerRail } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { MapPin, Menu, X } from "lucide-react";
@@ -38,21 +38,35 @@ export function Navbar({ directionsUrl }: { directionsUrl: string }) {
   const closeMenu = () => setIsOpen(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-navy/10 bg-bg/80 backdrop-blur-md">
+    <header
+      data-ff-band="header"
+      className="sticky top-0 z-50 border-b border-navy/10 bg-bg/80 backdrop-blur-md"
+    >
       <nav
         className={cn(
           containerRail,
-          "flex h-16 items-center justify-between gap-4",
+          "flex h-16 items-center justify-between gap-4 sm:h-20",
         )}
       >
-        {/* Logo — wordmark only; the full cut-out logo sits at the top of the hero */}
+        {/* Logo — the shop's own lockup, left of the links. The PNG is a white
+            background file, so `mix-blend-multiply` drops the white into the
+            header (off-white, or the aqua gradient when the decoration is on)
+            instead of showing a pale rectangle around the artwork. */}
         <Link
           href="/"
           onClick={closeMenu}
           aria-label="Fresh Fold Stoke — home"
           className="shrink-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
-          <BrandMark variant="wordmark" />
+          <Image
+            src="/logo2.png"
+            alt="Fresh Fold Stoke"
+            width={1536}
+            height={1024}
+            priority
+            sizes="(min-width: 640px) 96px, 72px"
+            className="h-12 w-auto select-none mix-blend-multiply sm:h-16"
+          />
         </Link>
 
         {/* Desktop nav links */}

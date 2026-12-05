@@ -30,7 +30,7 @@ export default function HowItWorksPage() {
     <>
       <HowItWorks />
 
-      <section className="bg-white">
+      <section data-ff-band="how-detail" className="bg-white">
         <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
           <SectionHeading
             eyebrow="Good to Know"

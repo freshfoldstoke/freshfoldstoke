@@ -36,7 +36,7 @@ const quoteCta =
 
 export default function CommercialPage() {
   return (
-    <section className="bg-bg">
+    <section data-ff-band="commercial" className="bg-bg">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
         <SectionHeading
           eyebrow="Commercial Laundry"

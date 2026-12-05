@@ -15,7 +15,7 @@ const cta =
  */
 export function CommercialCTA() {
   return (
-    <section className="relative overflow-hidden bg-navy text-white">
+    <section data-ff-band="commercial-banner" className="relative overflow-hidden bg-navy text-white">
       {/* Soft brand glows (decorative) */}
       <div
         aria-hidden="true"

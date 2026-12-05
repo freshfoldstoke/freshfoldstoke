@@ -78,7 +78,8 @@
   --color-teal-dark: var(--ff-teal-dark);
   --color-sage: var(--ff-sage);
   --color-sage-dark: var(--ff-sage-dark);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -86,6 +87,18 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Premium display face for every heading, with a hair of negative tracking so
+   large type stays tight and modern. Body copy keeps Inter. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display), var(--font-sans), Arial, Helvetica, sans-serif;
+  letter-spacing: -0.015em;
 }
 
 /* ---------------------------------------------------------------------------
@@ -203,6 +216,247 @@ body {
   .ff-wa-wave {
     animation: none;
     opacity: 0;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   Phase 3 — "Website Decoration" (Admin → Settings → Website Decoration).
+
+   `src/app/(website)/layout.tsx` renders `data-decoration="on"` only while the
+   admin switch is on, so every rule below is inert by default and the website
+   keeps its plain white / off-white design. Switched on, the very same markup is
+   re-painted as a premium laundry brand: an aqua gradient behind the header and
+   hero with soft bubbles and leaves, light-blue wave bands behind the services,
+   clean white pricing/FAQ bands with blue-accented cards, aqua-green commercial
+   and about sections, and a deep navy/teal wave footer.
+
+   Bands opt in with `data-ff-band="…"`, cards with `data-ff-card` and section
+   headings with `data-ff-heading`, so no component has to know the switch state
+   and the admin panel (outside this layout) is never decorated.
+
+   The decoration palette is deliberately fixed — it is the brand skin, not a
+   theme — so it does not follow the four colour themes.
+----------------------------------------------------------------------------- */
+:root {
+  --ff-aqua-50: #f3fbfe;
+  --ff-aqua-100: #e6f6fc;
+  --ff-aqua-200: #d2eef9;
+  --ff-aqua-300: #b3e4f4;
+  --ff-sea-500: #128fa9;
+  --ff-sea-700: #0a6076;
+  --ff-deep-navy: #062331;
+  --ff-deep-teal: #0a3d4d;
+  --ff-leaf: #86c094;
+  --ff-leaf-soft: #c3e2ca;
+}
+
+/* The page tint behind every band (the layout wrapper itself carries `bg-bg`). */
+.ff-site[data-decoration="on"] {
+  background-color: var(--ff-aqua-50);
+}
+
+/* --- Header: top of the aqua ramp plus a few pinned bubbles --------------- */
+[data-decoration="on"] [data-ff-band="header"] {
+  background-color: var(--ff-aqua-200);
+  background-image:
+    radial-gradient(circle at 12% 28%, rgba(255, 255, 255, 0.8) 0 8px, transparent 9px),
+    radial-gradient(circle at 27% 74%, rgba(255, 255, 255, 0.6) 0 5px, transparent 6px),
+    radial-gradient(circle at 73% 22%, rgba(255, 255, 255, 0.7) 0 6px, transparent 7px),
+    radial-gradient(circle at 89% 66%, rgba(255, 255, 255, 0.55) 0 4px, transparent 5px),
+    linear-gradient(180deg, #f1fbfe 0%, #d8f0fa 100%);
+  border-bottom-color: rgba(10, 96, 118, 0.14);
+  box-shadow: 0 22px 44px -38px rgba(6, 35, 49, 0.55);
+}
+
+/* The mobile menu panel follows the header's tint. */
+[data-decoration="on"] [data-ff-band="header"] #mobile-menu {
+  background-color: #eaf7fd;
+  border-top-color: rgba(10, 96, 118, 0.12);
+}
+
+/* --- Hero: the gradient continues, with leaves + bubbles behind the copy -- */
+[data-decoration="on"] [data-ff-band="hero"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--ff-aqua-200);
+  background-image:
+    radial-gradient(ellipse 60% 65% at 88% 4%, rgba(255, 255, 255, 0.55), transparent 68%),
+    radial-gradient(ellipse 55% 55% at 4% 96%, rgba(134, 192, 148, 0.22), transparent 70%),
+    linear-gradient(180deg, #d8f0fa 0%, #c6e9f7 46%, #eaf9fe 100%);
+}
+
+/* Decorative layer — hidden until the switch is on. */
+.ff-hero-atmosphere {
+  display: none;
+}
+
+[data-decoration="on"] .ff-hero-atmosphere {
+  display: block;
+  position: absolute;
+  inset: 0;
+  /* `isolation` on the hero keeps this above its gradient and behind the copy */
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Leaf shape: one lobe with two 100% corners, tinted aqua-green. */
+.ff-deco-leaf {
+  position: absolute;
+  width: var(--ff-leaf-size, 96px);
+  height: calc(var(--ff-leaf-size, 96px) * 1.55);
+  border-radius: 100% 0 100% 0;
+  background-image: linear-gradient(150deg, var(--ff-leaf-soft) 0%, var(--ff-leaf) 100%);
+  opacity: 0.5;
+  transform: rotate(var(--ff-leaf-rotate, 16deg));
+  transform-origin: 50% 100%;
+}
+
+/* Soft translucent bubble that drifts vertically. */
+.ff-deco-bubble {
+  position: absolute;
+  width: var(--ff-deco-size, 18px);
+  height: var(--ff-deco-size, 18px);
+  border-radius: 9999px;
+  background-image:
+    radial-gradient(
+      circle at 32% 28%,
+      rgba(255, 255, 255, 0.95) 0 22%,
+      rgba(255, 255, 255, 0.4) 42%,
+      rgba(255, 255, 255, 0) 62%
+    ),
+    radial-gradient(
+      circle at 50% 55%,
+      rgba(186, 233, 246, 0.55) 0%,
+      rgba(18, 143, 169, 0.28) 100%
+    );
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.7);
+  animation: ff-deco-float var(--ff-deco-duration, 15s) ease-in-out infinite;
+  animation-delay: var(--ff-deco-delay, 0s);
+  will-change: transform, opacity;
+}
+
+@keyframes ff-deco-float {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, -20px, 0) scale(1.06);
+  }
+}
+
+/* --- Very light blue with soft waves + bubbles -------------------------------
+   Services, How It Works, why-choose-us, the order/contact pages and their
+   detail bands. Two large wave ellipses plus a scatter of pale bubbles keep it
+   airy, never patterned.
+--------------------------------------------------------------------------- */
+[data-decoration="on"] [data-ff-band="trust"],
+[data-decoration="on"] [data-ff-band="services"],
+[data-decoration="on"] [data-ff-band="how"],
+[data-decoration="on"] [data-ff-band="why"],
+[data-decoration="on"] [data-ff-band="order"],
+[data-decoration="on"] [data-ff-band="order-tracking"],
+[data-decoration="on"] [data-ff-band="contact"],
+[data-decoration="on"] [data-ff-band="services-detail"],
+[data-decoration="on"] [data-ff-band="how-detail"] {
+  background-color: var(--ff-aqua-50);
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(255, 255, 255, 0.9) 0 9px, transparent 10px),
+    radial-gradient(circle at 34% 72%, rgba(255, 255, 255, 0.75) 0 5px, transparent 6px),
+    radial-gradient(circle at 82% 28%, rgba(255, 255, 255, 0.85) 0 7px, transparent 8px),
+    radial-gradient(ellipse 95% 70% at 50% 112%, rgba(179, 228, 244, 0.4), transparent 70%),
+    radial-gradient(ellipse 70% 55% at 4% -8%, rgba(179, 228, 244, 0.32), transparent 72%),
+    linear-gradient(180deg, #f5fbfe 0%, #e7f6fc 100%);
+  background-repeat: repeat, repeat, repeat, no-repeat, no-repeat, no-repeat;
+  background-size: 420px 300px, 340px 260px, 380px 280px, auto, auto, auto;
+}
+
+/* --- Clean white with blue-accented cards ----------------------------------
+   Pricing, FAQs, the photo showcase and the reviews. The bands stay white; the
+   blue accent comes from the card borders/shadows and the heading rule below.
+--------------------------------------------------------------------------- */
+[data-decoration="on"] [data-ff-band="pricing"],
+[data-decoration="on"] [data-ff-band="faqs"],
+[data-decoration="on"] [data-ff-band="showcase"],
+[data-decoration="on"] [data-ff-band="testimonials"] {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(ellipse 70% 60% at 50% -12%, rgba(179, 228, 244, 0.22), transparent 70%),
+    linear-gradient(180deg, #ffffff 0%, #fdfeff 100%);
+}
+
+/* Blue accents on every card that opts in with `data-ff-card`. */
+[data-decoration="on"] [data-ff-card] {
+  border-color: rgba(18, 143, 169, 0.18);
+  box-shadow: 0 18px 36px -28px rgba(6, 35, 49, 0.5);
+}
+
+[data-decoration="on"] [data-ff-band="pricing"] [data-ff-card],
+[data-decoration="on"] [data-ff-band="faqs"] [data-ff-card] {
+  border-color: rgba(18, 143, 169, 0.24);
+  box-shadow:
+    0 22px 44px -32px rgba(10, 96, 118, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* A slim aqua rule under decorative section headings. */
+[data-decoration="on"] [data-ff-heading] h2::after {
+  content: "";
+  display: block;
+  width: 3.5rem;
+  height: 0.25rem;
+  margin: 1.1rem auto 0;
+  border-radius: 9999px;
+  background-image: linear-gradient(90deg, var(--ff-sea-500) 0%, var(--ff-aqua-300) 100%);
+}
+
+/* --- Light aqua with a soft green touch ------------------------------------
+   Commercial, About and Visit Us.
+--------------------------------------------------------------------------- */
+[data-decoration="on"] [data-ff-band="commercial"],
+[data-decoration="on"] [data-ff-band="about"],
+[data-decoration="on"] [data-ff-band="visit"] {
+  background-color: #f1fbf8;
+  background-image:
+    radial-gradient(ellipse 58% 72% at 6% 8%, rgba(195, 226, 202, 0.55), transparent 66%),
+    radial-gradient(ellipse 55% 60% at 96% 92%, rgba(179, 228, 244, 0.5), transparent 70%),
+    linear-gradient(180deg, #f6fdfb 0%, #eaf7f6 100%);
+}
+
+/* --- Navy → dark-teal water band (homepage commercial banner) -------------- */
+[data-decoration="on"] [data-ff-band="commercial-banner"] {
+  background-color: var(--ff-deep-teal);
+  background-image:
+    radial-gradient(ellipse 65% 95% at 100% 0%, rgba(18, 143, 169, 0.45), transparent 70%),
+    radial-gradient(ellipse 55% 85% at 0% 100%, rgba(134, 192, 148, 0.2), transparent 72%),
+    linear-gradient(120deg, #062331 0%, #0a3d4d 58%, #0b4a5c 100%);
+}
+
+/* --- Footer: deep navy with dark-teal waves -------------------------------- */
+[data-decoration="on"] [data-ff-band="footer"] {
+  background-color: var(--ff-deep-navy);
+  background-image:
+    repeating-radial-gradient(
+      ellipse 100% 60% at 50% 122%,
+      rgba(255, 255, 255, 0.05) 0 2px,
+      rgba(255, 255, 255, 0) 2px 26px
+    ),
+    radial-gradient(ellipse 120% 65% at 50% -16%, rgba(18, 143, 169, 0.42), transparent 62%),
+    radial-gradient(ellipse 80% 55% at 12% 6%, rgba(10, 96, 118, 0.55), transparent 70%),
+    radial-gradient(ellipse 90% 65% at 88% 14%, rgba(134, 192, 148, 0.16), transparent 72%),
+    linear-gradient(180deg, #0a3d4d 0%, #072a38 54%, #051c27 100%);
+  border-top-color: rgba(179, 228, 244, 0.14);
+}
+
+/* Visitors who ask for less motion keep the decoration, without the drift. */
+@media (prefers-reduced-motion: reduce) {
+  .ff-deco-bubble {
+    animation: none;
+    opacity: 0.85;
   }
 }
 

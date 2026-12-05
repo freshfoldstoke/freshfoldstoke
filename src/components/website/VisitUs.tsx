@@ -54,7 +54,7 @@ export async function VisitUs() {
   const openingHours = parseOpeningHours(settings.opening_hours);
 
   return (
-    <section id="visit-us" className="bg-bg">
+    <section id="visit-us" data-ff-band="visit" className="bg-bg">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
         <SectionHeading
           eyebrow="Find Us"

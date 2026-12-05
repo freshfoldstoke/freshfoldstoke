@@ -30,7 +30,7 @@ export default async function OrderPage() {
 
   return (
     <>
-      <section className="bg-white">
+      <section data-ff-band="order" className="bg-white">
         <div className="mx-auto w-full max-w-3xl px-4 py-16 sm:px-6 lg:py-24">
           <SectionHeading
             eyebrow="Order Us"
@@ -92,7 +92,7 @@ export default async function OrderPage() {
       </section>
 
       {/* Already ordered? Look the reference up. */}
-      <section className="bg-bg">
+      <section data-ff-band="order-tracking" className="bg-bg">
         <div className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6 lg:pb-24">
           <Card className="p-6 sm:p-8">
             <OrderTracking />

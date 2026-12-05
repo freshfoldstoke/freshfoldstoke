@@ -26,7 +26,7 @@ export async function PricingPreview() {
   if (featured.length === 0) return null;
 
   return (
-    <section className="bg-bg">
+    <section data-ff-band="pricing" className="bg-bg">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
         <SectionHeading
           eyebrow="Pricing"

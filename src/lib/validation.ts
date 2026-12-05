@@ -157,3 +157,17 @@ export const siteThemeUpdateSchema = z.object({
 
 export type SiteThemeUpdateInput = z.infer<typeof siteThemeUpdateSchema>;
 
+/**
+ * Admin → Settings → "Website Decoration".
+ *
+ * A real boolean, so the API can only ever store `on` / `off` in
+ * `site_settings` (see `src/lib/decoration.ts`).
+ */
+export const siteDecorationUpdateSchema = z.object({
+  enabled: z.boolean(),
+});
+
+export type SiteDecorationUpdateInput = z.infer<
+  typeof siteDecorationUpdateSchema
+>;
+
