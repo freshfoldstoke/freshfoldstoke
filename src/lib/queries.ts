@@ -9,7 +9,7 @@ import {
   type ServiceRow,
 } from "@/lib/data";
 import {
-  defaultSiteDecoration,
+  defaultSiteDecorationId,
   SITE_DECORATION_KEY,
 } from "@/lib/decoration";
 import { getEnquiryToEmail } from "@/lib/resend";
@@ -87,9 +87,9 @@ const fallbackSiteSettings: SiteSettings = {
   // Website colour theme (Admin → Settings → "Website Appearance"). The root
   // layout turns this into `<html data-theme="…">`.
   [SITE_THEME_KEY]: defaultSiteThemeId,
-  // Premium decoration switch (Admin → Settings → "Website Decoration"). The
-  // website layout turns this into `data-decoration="on|off"`. Off by default.
-  [SITE_DECORATION_KEY]: defaultSiteDecoration,
+  // Website look (Admin → Web Decoration). The website layout turns this into
+  // `data-decoration="white|current|modern"`; White by default.
+  [SITE_DECORATION_KEY]: defaultSiteDecorationId,
 };
 
 // -----------------------------------------------------------------------------

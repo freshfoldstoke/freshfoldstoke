@@ -387,6 +387,10 @@ values
   -- Website colour theme (Admin → Settings → "Website Appearance"): one of
   -- classic | emerald | sunset | royal. Palettes: src/app/globals.css.
   ('theme',            'classic'),
+  -- Website look (Admin → Web Decoration): white | current | modern.
+  -- `src/lib/decoration.ts` maps legacy `on`/`off` rows from the old switch,
+  -- and `src/app/globals.css` holds the `.ff-deco` / `.ff-deco-modern` skins.
+  ('decoration',       'white'),
   -- Items + rates on the public /order form (Admin → Settings → "Order Items &
   -- Pricing" rewrites this JSON row). Each item carries a General and a
   -- Commercial rate; `isActive: false` hides it from /order. `src/lib/order-items.ts`

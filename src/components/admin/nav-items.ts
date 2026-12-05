@@ -2,6 +2,7 @@ import {
   ClipboardList,
   Inbox,
   LayoutDashboard,
+  Paintbrush,
   Settings,
   Sparkles,
   Tags,
@@ -23,6 +24,7 @@ export const adminNavItems: AdminNavItem[] = [
   { href: "/admin/revenue", label: "Revenue", icon: Wallet },
   { href: "/admin/pricing", label: "Pricing", icon: Tags },
   { href: "/admin/services", label: "Services", icon: Sparkles },
+  { href: "/admin/decoration", label: "Web Decoration", icon: Paintbrush },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

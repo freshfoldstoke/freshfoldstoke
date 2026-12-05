@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      // `data-ff-card` is a hook for the premium decoration (Admin → Settings →
-      // "Website Decoration"), which gives cards blue-accented borders/shadows.
+      // `data-ff-card` is a hook for the premium skins (Admin → Web Decoration),
+      // which give cards blue-accented borders/shadows.
       data-ff-card=""
       className={cn(
         "rounded-2xl border border-navy/5 bg-white p-6 shadow-sm",

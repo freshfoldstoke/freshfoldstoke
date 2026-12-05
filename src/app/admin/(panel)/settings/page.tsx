@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import {
   Building2,
   Car,
@@ -22,8 +23,6 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { OrderItemsPricingCard } from "@/components/admin/OrderItemsPricingCard";
 import { ShowcaseSettingsCard } from "@/components/admin/ShowcaseSettingsCard";
 import { WebsiteAppearanceCard } from "@/components/admin/WebsiteAppearanceCard";
-import { WebsiteDecorationCard } from "@/components/admin/WebsiteDecorationCard";
-import { isSiteDecorationOn, SITE_DECORATION_KEY } from "@/lib/decoration";
 import { getAdminSiteSettings, getOrderCatalogue } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -114,9 +113,17 @@ async function SettingsContent() {
 
       <WebsiteAppearanceCard theme={settings.theme ?? ""} />
 
-      <WebsiteDecorationCard
-        enabled={isSiteDecorationOn(settings[SITE_DECORATION_KEY])}
-      />
+      <p className="mb-4 flex items-start gap-2 rounded-2xl border border-navy/5 bg-white px-4 py-3 text-xs leading-relaxed text-navy/50 shadow-sm">
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        Looking for the website decoration? It now has its own page —{" "}
+        <Link
+          href="/admin/decoration"
+          className="font-semibold text-teal underline-offset-2 hover:underline"
+        >
+          Admin → Web Decoration
+        </Link>
+        .
+      </p>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-navy/5 bg-white p-5 shadow-sm">

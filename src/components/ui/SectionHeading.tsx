@@ -19,8 +19,8 @@ export function SectionHeading({
   className,
 }: SectionHeadingProps) {
   return (
-    // `data-ff-heading` lets the premium decoration add its aqua rule under the
-    // title (see `[data-decoration="on"]` in globals.css).
+    // `data-ff-heading` lets the premium skins add their aqua rule under the
+    // title (see the `.ff-deco` blocks in globals.css).
     <div data-ff-heading="" className={cn("mx-auto max-w-2xl text-center", className)}>
       {eyebrow ? (
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-teal">

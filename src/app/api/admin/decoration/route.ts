@@ -1,26 +1,24 @@
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import {
-  serialiseSiteDecoration,
-  SITE_DECORATION_KEY,
-} from "@/lib/decoration";
+import { SITE_DECORATION_KEY } from "@/lib/decoration";
 import { saveSiteSetting } from "@/lib/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getAdminUser } from "@/lib/supabase/server";
 import { siteDecorationUpdateSchema } from "@/lib/validation";
 
 /**
- * `POST /api/admin/decoration` — saves the "Website Decoration" switch.
+ * `POST /api/admin/decoration` — saves the website look chosen on
+ * Admin → Web Decoration (`/admin/decoration`).
  *
- * Posted by `WebsiteDecorationCard` in Admin → Settings → "Website Decoration".
- * One row in `site_settings` (key `decoration`, value `on` / `off`), which the
- * website layout turns into `data-decoration="on|off"`. Every premium
- * background in `globals.css` is scoped under `[data-decoration="on"]`, so when
- * the switch is off (or the row is missing) the site keeps its plain
- * white / off-white design.
+ * One row in `site_settings` (key `decoration`) holding one of the ids from
+ * `src/lib/decoration.ts`: `white`, `current` or `modern`. The website layout
+ * turns it into `data-decoration="…"` plus the `ff-deco` / `ff-deco-modern`
+ * classes, and every premium rule in `globals.css` is scoped under those
+ * classes — so the change repaints the public site without a rebuild, and the
+ * admin panel is never decorated.
  *
  * The `site-settings` cache tag is expired immediately (`{ expire: 0 }`) so the
- * next request already renders with (or without) the decoration.
+ * next request already renders in the new look.
  */
 export async function POST(request: Request) {
   if (isSupabaseConfigured()) {
@@ -46,12 +44,15 @@ export async function POST(request: Request) {
 
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "That switch value is not valid — use “on” or “off”." },
+      {
+        error:
+          "That decoration option is not available — choose White, Current or Modern.",
+      },
       { status: 400 },
     );
   }
 
-  const decoration = serialiseSiteDecoration(parsed.data.enabled);
+  const decoration = parsed.data.decoration;
   const saved = await saveSiteSetting(SITE_DECORATION_KEY, decoration);
 
   if (!saved) {

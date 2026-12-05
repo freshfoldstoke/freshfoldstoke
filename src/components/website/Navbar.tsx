@@ -51,12 +51,15 @@ export function Navbar({ directionsUrl }: { directionsUrl: string }) {
         {/* Logo — the shop's own lockup, left of the links. The PNG is a white
             background file, so `mix-blend-multiply` drops the white into the
             header (off-white, or the aqua gradient when the decoration is on)
-            instead of showing a pale rectangle around the artwork. */}
+            instead of showing a pale rectangle around the artwork.
+            `ff-logo-link` / `ff-logo` are hooks for the Modern theme in
+            `globals.css`: a slightly larger mark that beats like a heart when
+            the logo is hovered or focused. */}
         <Link
           href="/"
           onClick={closeMenu}
           aria-label="Fresh Fold Stoke — home"
-          className="shrink-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          className="ff-logo-link shrink-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           <Image
             src="/logo2.png"
@@ -65,16 +68,18 @@ export function Navbar({ directionsUrl }: { directionsUrl: string }) {
             height={1024}
             priority
             sizes="(min-width: 640px) 96px, 72px"
-            className="h-12 w-auto select-none mix-blend-multiply sm:h-16"
+            className="ff-logo h-12 w-auto select-none mix-blend-multiply sm:h-16"
           />
         </Link>
 
-        {/* Desktop nav links */}
-        <ul className="hidden items-center gap-5 lg:flex">
+        {/* Desktop nav links. `data-ff-nav` marks the wallpaper-friendly hooks
+            the Modern theme turns into dark pills with a blue underline. */}
+        <ul data-ff-nav="list" className="hidden items-center gap-5 lg:flex">
           {navLinks.map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}
+                data-ff-nav="link"
                 className="text-sm font-medium text-navy/70 transition-colors hover:text-teal"
               >
                 {link.label}
@@ -91,6 +96,7 @@ export function Navbar({ directionsUrl }: { directionsUrl: string }) {
             href={directionsUrl}
             target="_blank"
             rel="noopener noreferrer"
+            data-ff-nav="cta"
             className={directionsButton}
           >
             <MapPin className="h-4 w-4" aria-hidden="true" />
@@ -127,6 +133,7 @@ export function Navbar({ directionsUrl }: { directionsUrl: string }) {
                 <Link
                   href={link.href}
                   onClick={closeMenu}
+                  data-ff-nav="link"
                   className="block rounded-lg px-3 py-2 text-base font-medium text-navy/80 transition-colors hover:bg-navy/5 hover:text-teal"
                 >
                   {link.label}
@@ -141,6 +148,7 @@ export function Navbar({ directionsUrl }: { directionsUrl: string }) {
               target="_blank"
               rel="noopener noreferrer"
               onClick={closeMenu}
+              data-ff-nav="cta"
               className={`${directionsButton} w-full`}
             >
               <MapPin className="h-4 w-4" aria-hidden="true" />

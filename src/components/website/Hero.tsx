@@ -28,9 +28,10 @@ const secondaryCta =
  * Decoration layer for the hero.
  *
  * Rising bubbles and soft leaves painted with plain CSS — the layer is hidden
- * (`display: none`) unless Admin → Settings → "Website Decoration" is on, so the
- * default website does not change at all. Timings are deliberately mismatched so
- * the bubbles never pulse in unison; `prefers-reduced-motion` holds them still.
+ * (`display: none`) unless Admin → Web Decoration is set to Current (the Modern
+ * look puts `public/BG.png` here instead), so the default White website does not
+ * change at all. Timings are deliberately mismatched so the bubbles never pulse
+ * in unison; `prefers-reduced-motion` holds them still.
  */
 const heroBubbles = [
   { position: "left-[6%] top-[16%]", size: "20px", duration: "16s", delay: "0s" },
@@ -59,8 +60,8 @@ export async function Hero() {
 
   return (
     <section className="bg-bg" data-ff-band="hero">
-      {/* Decoration layer (bubbles + leaves) — CSS hides it while the admin's
-          "Website Decoration" switch is off. */}
+      {/* Decoration layer (bubbles + leaves) — CSS hides it unless Admin → Web
+          Decoration is set to Current. */}
       <div aria-hidden="true" className="ff-hero-atmosphere">
         {heroLeaves.map((leaf) => (
           <span
@@ -132,13 +133,18 @@ export async function Hero() {
               (and as the navbar's Get Directions button once the layout splits
               into two columns). */}
           <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center lg:justify-start">
-            <Link href="/pricing" className={cn(primaryCta, "sm:flex-1 lg:flex-none")}>
+            <Link
+              href="/pricing"
+              data-ff-cta="primary"
+              className={cn(primaryCta, "sm:flex-1 lg:flex-none")}
+            >
               View Prices
             </Link>
             <a
               href={directionsUrl}
               target="_blank"
               rel="noopener noreferrer"
+              data-ff-cta="secondary"
               className={cn(secondaryCta, "sm:flex-1 lg:flex-none")}
             >
               <MapPin className="h-5 w-5" aria-hidden="true" />

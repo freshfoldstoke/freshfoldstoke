@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { siteDecorationIds } from "@/lib/decoration";
 import { MAX_ITEM_QUANTITY } from "@/lib/order-items";
 import { siteThemeIds } from "@/lib/themes";
 
@@ -158,13 +159,14 @@ export const siteThemeUpdateSchema = z.object({
 export type SiteThemeUpdateInput = z.infer<typeof siteThemeUpdateSchema>;
 
 /**
- * Admin → Settings → "Website Decoration".
+ * Admin → Web Decoration.
  *
- * A real boolean, so the API can only ever store `on` / `off` in
- * `site_settings` (see `src/lib/decoration.ts`).
+ * Only the ids shipped in `src/lib/decoration.ts` can be written, so a bad
+ * payload can never leave the website pointing at a look that does not exist
+ * (the layout would silently fall back to White, hiding the mistake).
  */
 export const siteDecorationUpdateSchema = z.object({
-  enabled: z.boolean(),
+  decoration: z.enum(siteDecorationIds),
 });
 
 export type SiteDecorationUpdateInput = z.infer<
