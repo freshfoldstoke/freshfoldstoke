@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_ITEM_QUANTITY } from "@/lib/order-items";
 
 /**
  * Shared validation schemas.
@@ -44,11 +45,21 @@ export const commercialSchema = z.object({
 });
 
 /**
- * Public order form (`/order`).
+ * One ticked item on the order form: which item and how many.
  *
- * The visitor only sends the *names* of the items they ticked — the API prices
- * the order from `src/lib/order-items.ts`, so a tampered total is impossible.
+ * The visitor never sends a price — the API looks the item up in the catalogue
+ * and prices it for the chosen client type, so a tampered total is impossible.
  */
+export const orderLineSchema = z.object({
+  name: z.string().trim().min(1, "Choose an item from the list"),
+  quantity: z
+    .number("Enter how many you need")
+    .int("Enter a whole number of items")
+    .min(1, "Quantity must be at least 1")
+    .max(MAX_ITEM_QUANTITY, `Maximum ${MAX_ITEM_QUANTITY} of each item`),
+});
+
+/** Public order form (`/order`). */
 export const orderSchema = z.object({
   type: z.literal("order"),
   name: requiredText("Please enter your name"),
@@ -62,7 +73,9 @@ export const orderSchema = z.object({
   address: requiredText("Please enter your collection address"),
   locationUrl: optionalText(),
   clientType: z.enum(["general", "commercial"]),
-  items: z.array(z.string().trim().min(1)).min(1, "Please select at least one item"),
+  items: z
+    .array(orderLineSchema)
+    .min(1, "Please select at least one item"),
 });
 
 /** Discriminated by `type` so the API route can handle every form. */
@@ -97,18 +110,24 @@ export const orderStatusUpdateSchema = z.object({
   ]),
 });
 
-/** One editable row of Admin → Settings → "Order items". */
+/** Integer pence, exactly like every other price in the database. */
+const penceField = (label: string) =>
+  z
+    .number(`Enter the ${label} price in pence`)
+    .int(`Enter the ${label} price in whole pence`)
+    .min(0, "A price cannot be negative")
+    .max(100000, "That price looks too high");
+
+/** One editable row of Admin → Settings → "Order Items & Pricing". */
 export const orderCatalogueItemSchema = z.object({
   name: requiredText("Give the item a name").max(
     60,
     "Keep the item name under 60 characters",
   ),
-  /** Integer pence, exactly like every other price in the database. */
-  pricePence: z
-    .number()
-    .int("Enter the price in pence")
-    .min(0, "A price cannot be negative")
-    .max(100000, "That price looks too high"),
+  priceGeneralPence: penceField("general"),
+  priceCommercialPence: penceField("commercial"),
+  /** Unticked = hidden from `/order`, still editable here. */
+  isActive: z.boolean(),
 });
 
 /** The whole catalogue: at least one item, and every name unique. */

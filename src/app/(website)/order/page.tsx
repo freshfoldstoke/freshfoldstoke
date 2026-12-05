@@ -5,26 +5,28 @@ import { Card } from "@/components/ui/Card";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { OrderForm } from "@/components/website/OrderForm";
 import { OrderTracking } from "@/components/website/OrderTracking";
+import { activeOrderItems } from "@/lib/order-items";
 import { getOrderCatalogue } from "@/lib/queries";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Order Us | Fresh Fold Stoke",
   description:
-    "Place a laundry or dry cleaning order with Fresh Fold in Stoke-on-Trent. Tick the items you need cleaned, add your collection address and we'll confirm on WhatsApp.",
+    "Place a laundry or dry cleaning order with Fresh Fold in Stoke-on-Trent. Choose your items and quantities, pick general or commercial rates, add your collection address and we'll confirm on WhatsApp.",
 };
 
 /**
  * Public order form.
  *
- * The item list and prices come from the catalogue the shop edits in
- * Admin → Settings → "Order items" (cached, tagged `order-items`). The form
- * itself is a client component that posts to `/api/send-enquiry` with
+ * The item list and both rates (General / Commercial) come from the catalogue
+ * the shop edits in Admin → Settings → "Order Items & Pricing" (cached, tagged
+ * `order-items`); hidden items are filtered out before they reach the browser.
+ * The form itself is a client component that posts to `/api/send-enquiry` with
  * `type: "order"`, which re-prices the selection, stores the order in
  * `enquiries` and emails the shop.
  */
 export default async function OrderPage() {
-  const items = await getOrderCatalogue();
+  const items = activeOrderItems(await getOrderCatalogue());
 
   return (
     <>

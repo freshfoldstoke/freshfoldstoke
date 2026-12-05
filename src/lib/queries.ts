@@ -16,6 +16,7 @@ import {
   serialiseOrderCatalogue,
   type OrderClientType,
   type OrderItem,
+  type PricedOrderItem,
 } from "@/lib/order-items";
 import { orderStatusToEnquiryStatus, type OrderStatus } from "@/lib/order-status";
 import { site } from "@/lib/site";
@@ -336,8 +337,8 @@ export interface NewEnquiry {
   address?: string | null;
   location_url?: string | null;
   client_type?: OrderClientType | null;
-  /** Server-priced snapshot: `[{ name, pricePence }]`. */
-  items?: OrderItem[] | null;
+  /** Server-priced snapshot: `[{ name, pricePence, quantity, lineTotalPence }]`. */
+  items?: PricedOrderItem[] | null;
   total_pence?: number | null;
   order_ref?: string | null;
 }

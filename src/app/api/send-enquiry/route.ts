@@ -4,7 +4,7 @@ import { formatPrice } from "@/lib/data";
 import {
   orderClientTypeLabels,
   priceOrder,
-  type OrderItem,
+  type PricedOrderItem,
 } from "@/lib/order-items";
 import {
   readOrderCatalogue,
@@ -35,7 +35,7 @@ const NOT_CONFIGURED_ERROR =
 interface OrderContext {
   /** Customer-facing reference, e.g. ORD-8F3C1A. */
   ref: string;
-  items: OrderItem[];
+  items: PricedOrderItem[];
   totalPence: number;
 }
 
@@ -48,14 +48,17 @@ function createOrderRef(): string {
 
 /** Plain-text summary stored in `enquiries.message` (admin inbox + email). */
 function buildOrderSummary(data: OrderPayload, order: OrderContext): string {
+  const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
+
   return [
     `Order reference: ${order.ref}`,
     `Customer type: ${orderClientTypeLabels[data.clientType]}`,
     `Collection address: ${data.address}`,
     `Location link: ${data.locationUrl?.trim() || "Not provided"}`,
-    `Items (${order.items.length}):`,
+    `Items (${units} item${units === 1 ? "" : "s"}):`,
     ...order.items.map(
-      (item) => `• ${item.name} — ${formatPrice(item.pricePence)}`,
+      (item) =>
+        `• ${item.quantity} × ${item.name} — ${formatPrice(item.pricePence)} each = ${formatPrice(item.lineTotalPence)}`,
     ),
     `Total: ${formatPrice(order.totalPence)}`,
   ].join("\n");
@@ -163,7 +166,10 @@ function buildFields(
       {
         label: "Items",
         value: order.items
-          .map((item) => `${item.name} — ${formatPrice(item.pricePence)}`)
+          .map(
+            (item) =>
+              `${item.quantity} × ${item.name} — ${formatPrice(item.pricePence)} each = ${formatPrice(item.lineTotalPence)}`,
+          )
           .join("\n"),
       },
       { label: "Total", value: formatPrice(order.totalPence) },
@@ -253,15 +259,16 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
 
-  // Orders are re-priced here — the browser only sends item names, so the total
-  // stored in the admin inbox and the email can never be tampered with.
+  // Orders are re-priced here — the browser only sends item names and
+  // quantities, so the total stored in the admin inbox and the email can never
+  // be tampered with.
   let order: OrderContext | null = null;
 
   if (data.type === "order") {
     // Prices always come from the live catalogue (Admin → Settings → "Order
-    // items"), never from the browser.
+    // Items & Pricing"), never from the browser.
     const catalogue = await readOrderCatalogue();
-    const priced = priceOrder(data.items, catalogue);
+    const priced = priceOrder(data.items, catalogue, data.clientType);
 
     if (!priced) {
       return NextResponse.json(

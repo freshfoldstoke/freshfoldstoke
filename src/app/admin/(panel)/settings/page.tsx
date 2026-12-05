@@ -19,7 +19,7 @@ import {
   YoutubeIcon,
 } from "@/components/brand/social-icons";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { OrderItemsCard } from "@/components/admin/OrderItemsCard";
+import { OrderItemsPricingCard } from "@/components/admin/OrderItemsPricingCard";
 import { ShowcaseSettingsCard } from "@/components/admin/ShowcaseSettingsCard";
 import { getAdminSiteSettings, getOrderCatalogue } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -202,7 +202,7 @@ async function SettingsContent() {
         </dl>
       </section>
 
-      <OrderItemsCard items={catalogue} />
+      <OrderItemsPricingCard items={catalogue} />
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-navy/5 bg-white p-5 shadow-sm">

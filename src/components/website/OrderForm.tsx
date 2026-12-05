@@ -3,14 +3,20 @@
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Send, ShoppingBag } from "lucide-react";
+import { CheckCircle2, Minus, Plus, Send, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { formatPrice } from "@/lib/data";
 import {
+  MAX_ITEM_QUANTITY,
+  clampQuantity,
+  getOrderItem,
+  orderClientTypeLabels,
   orderClientTypes,
+  rateFor,
   totalFor,
+  type OrderClientType,
   type OrderItem,
 } from "@/lib/order-items";
 import { orderSchema, type OrderFormValues } from "@/lib/validation";
@@ -35,12 +41,15 @@ const defaultValues: OrderFormValues = {
 /**
  * Public order form (`/order`).
  *
- * The visitor ticks the items they need, watches the running total update, and
- * submits the order to `/api/send-enquiry` with `type: "order"`. The route
+ * The visitor picks a client type, ticks the items they need and sets how many
+ * of each. General and Commercial customers see different rates, so switching
+ * the client type re-prices every row and the running total instantly.
+ *
+ * The order is posted to `/api/send-enquiry` with `type: "order"`; the route
  * re-prices the selection from the catalogue stored in `site_settings`
- * (Admin → Settings → "Order items"), stores it in `enquiries` and emails the
- * shop — the total in the email is always the server's number, never the
- * browser's.
+ * (Admin → Settings → "Order Items & Pricing"), stores it in `enquiries` and
+ * emails the shop — the total in the email is always the server's number, never
+ * the browser's.
  */
 export function OrderForm({ items }: { items: readonly OrderItem[] }) {
   const [status, setStatus] = useState<SubmitStatus>({ state: "idle" });
@@ -50,6 +59,8 @@ export function OrderForm({ items }: { items: readonly OrderItem[] }) {
     handleSubmit,
     reset,
     control,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<OrderFormValues>({
     resolver: zodResolver(orderSchema),
@@ -59,8 +70,66 @@ export function OrderForm({ items }: { items: readonly OrderItem[] }) {
   // `useWatch` (not the returned `watch()`) so the React Compiler can memoise
   // this component — see the react-hooks/incompatible-library lint rule.
   const selectedItems = useWatch({ control, name: "items" }) ?? [];
-  const total = totalFor(selectedItems, items);
+  const clientType: OrderClientType =
+    useWatch({ control, name: "clientType" }) === "commercial"
+      ? "commercial"
+      : "general";
+
+  const total = totalFor(selectedItems, items, clientType);
   const itemsError = (errors.items as { message?: string } | undefined)?.message;
+
+  /** Ticked items resolved to the live rate, for the summary under the total. */
+  const summary = selectedItems.flatMap((line) => {
+    const item = getOrderItem(line.name, items);
+    if (!item) return [];
+
+    const quantity = clampQuantity(line.quantity);
+
+    return [
+      {
+        name: item.name,
+        quantity,
+        lineTotal: rateFor(item, clientType) * quantity,
+      },
+    ];
+  });
+  const units = summary.reduce((sum, line) => sum + line.quantity, 0);
+
+  /** Write a quantity for one item — adding the line if it is not ticked yet. */
+  function setQuantity(name: string, next: number) {
+    const quantity = clampQuantity(next);
+    const lines = getValues("items") ?? [];
+
+    setValue(
+      "items",
+      lines.some((line) => line.name === name)
+        ? lines.map((line) =>
+            line.name === name ? { ...line, quantity } : line,
+          )
+        : [...lines, { name, quantity }],
+      { shouldValidate: true, shouldDirty: true },
+    );
+  }
+
+  /** Tick / untick an item — a newly ticked item always starts at quantity 1. */
+  function toggleItem(name: string, checked: boolean) {
+    const lines = getValues("items") ?? [];
+
+    if (checked) {
+      if (lines.some((line) => line.name === name)) return;
+      setValue("items", [...lines, { name, quantity: 1 }], {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      return;
+    }
+
+    setValue(
+      "items",
+      lines.filter((line) => line.name !== name),
+      { shouldValidate: true, shouldDirty: true },
+    );
+  }
 
   async function onSubmit(values: OrderFormValues) {
     setStatus({ state: "idle" });
@@ -179,44 +248,113 @@ export function OrderForm({ items }: { items: readonly OrderItem[] }) {
 
       {/* ---- Item list ------------------------------------------------------ */}
       <fieldset>
-        <legend className="mb-3 text-base font-bold text-navy">
+        <legend className="mb-1 text-base font-bold text-navy">
           What would you like cleaned?
         </legend>
+        <p className="mb-3 text-xs text-navy/50">
+          Showing {orderClientTypeLabels[clientType].toLowerCase()} rates — tick an
+          item, then choose how many.
+        </p>
 
         <div className="grid gap-3 sm:grid-cols-2">
           {items.map((item) => {
             const inputId = `order-item-${item.name
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, "-")}`;
-            const isChecked = selectedItems.includes(item.name);
+            const selected = selectedItems.find(
+              (line) => line.name === item.name,
+            );
+            const isChecked = Boolean(selected);
+            const quantity = selected ? clampQuantity(selected.quantity) : 1;
+            const rate = rateFor(item, clientType);
 
             return (
-              <label
+              <div
                 key={item.name}
-                htmlFor={inputId}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-colors",
+                  "rounded-xl border px-4 py-3 transition-colors",
                   isChecked
                     ? "border-teal bg-teal/5"
                     : "border-navy/15 bg-white hover:border-teal/40",
                 )}
               >
-                <span className="flex items-center gap-3">
-                  <input
-                    id={inputId}
-                    type="checkbox"
-                    value={item.name}
-                    className="h-4 w-4 rounded border-navy/30 text-teal focus:ring-teal"
-                    {...register("items")}
-                  />
-                  <span className="text-sm font-medium text-navy">
-                    {item.name}
+                <div className="flex items-start justify-between gap-3">
+                  <label
+                    htmlFor={inputId}
+                    className="flex min-w-0 flex-1 cursor-pointer items-start gap-3"
+                  >
+                    <input
+                      id={inputId}
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={(event) =>
+                        toggleItem(item.name, event.target.checked)
+                      }
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-navy/30 text-teal focus:ring-teal"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-navy">
+                        {item.name}
+                      </span>
+                      <span className="block text-xs text-navy/50">
+                        {formatPrice(rate)} each
+                      </span>
+                    </span>
+                  </label>
+
+                  <span
+                    className={cn(
+                      "shrink-0 text-sm font-semibold",
+                      isChecked ? "text-navy" : "text-navy/40",
+                    )}
+                  >
+                    {formatPrice(rate * quantity)}
                   </span>
-                </span>
-                <span className="text-sm font-semibold text-navy/70">
-                  {formatPrice(item.pricePence)}
-                </span>
-              </label>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between gap-3 border-t border-navy/5 pt-3">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-navy/40">
+                    Qty
+                  </span>
+
+                  <div className="flex items-center overflow-hidden rounded-lg border border-navy/15 bg-white">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity(item.name, quantity - 1)}
+                      disabled={quantity <= 1}
+                      aria-label={`Reduce ${item.name} quantity`}
+                      className="px-2 py-1.5 text-navy/60 transition-colors hover:bg-navy/5 hover:text-navy disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+                    >
+                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={MAX_ITEM_QUANTITY}
+                      value={quantity}
+                      onFocus={(event) => event.currentTarget.select()}
+                      onChange={(event) =>
+                        setQuantity(item.name, Number(event.target.value))
+                      }
+                      aria-label={`${item.name} quantity`}
+                      className="w-11 border-x border-navy/10 bg-transparent py-1.5 text-center text-sm font-semibold text-navy focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        // "+" on a row that is not ticked yet adds it with one.
+                        setQuantity(item.name, isChecked ? quantity + 1 : 1)
+                      }
+                      disabled={quantity >= MAX_ITEM_QUANTITY}
+                      aria-label={`Add another ${item.name}`}
+                      className="px-2 py-1.5 text-navy/60 transition-colors hover:bg-navy/5 hover:text-navy disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
             );
           })}
         </div>
@@ -225,20 +363,46 @@ export function OrderForm({ items }: { items: readonly OrderItem[] }) {
           <p className="mt-2 text-sm text-red-500">{itemsError}</p>
         ) : null}
 
-        {/* Running total — updates as boxes are ticked */}
-        <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-navy/10 bg-navy/[0.03] px-5 py-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-navy/50">
-              Running total
-            </p>
-            <p className="text-sm text-navy/60">
-              {selectedItems.length} item
-              {selectedItems.length === 1 ? "" : "s"} selected
+        {/* Running total — updates as quantities change */}
+        <div className="mt-4 rounded-2xl border border-navy/10 bg-navy/[0.03] px-5 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-navy/50">
+                Running total
+              </p>
+              <p className="text-sm text-navy/60">
+                {units === 0
+                  ? "No items selected yet"
+                  : `${units} item${units === 1 ? "" : "s"} across ${
+                      summary.length
+                    } line${summary.length === 1 ? "" : "s"}`}
+              </p>
+            </div>
+            <p className="text-2xl font-extrabold tracking-tight text-navy">
+              {formatPrice(total)}
             </p>
           </div>
-          <p className="text-2xl font-extrabold tracking-tight text-navy">
-            {formatPrice(total)}
-          </p>
+
+          {summary.length > 0 ? (
+            <ul className="mt-3 space-y-1.5 border-t border-navy/10 pt-3">
+              {summary.map((line) => (
+                <li
+                  key={line.name}
+                  className="flex items-center justify-between gap-3 text-sm text-navy/60"
+                >
+                  <span>
+                    <span className="font-semibold text-navy">
+                      {line.quantity} ×
+                    </span>{" "}
+                    {line.name}
+                  </span>
+                  <span className="font-medium text-navy">
+                    {formatPrice(line.lineTotal)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </fieldset>
 

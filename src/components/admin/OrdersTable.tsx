@@ -155,8 +155,8 @@ export function OrdersTable({ orders }: { orders: AdminOrder[] }) {
                         {order.reference}
                       </span>
                       <span className="block text-xs text-navy/45">
-                        {order.items.length} item
-                        {order.items.length === 1 ? "" : "s"}
+                        {order.totalQuantity} item
+                        {order.totalQuantity === 1 ? "" : "s"}
                       </span>
                     </th>
 
@@ -267,18 +267,22 @@ function OrderDetail({ order }: { order: AdminOrder }) {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-teal/15 bg-teal/[0.04] p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-navy/40">
-            Items ({order.items.length})
+            Items ({order.totalQuantity})
           </p>
 
           {order.items.length > 0 ? (
-            <ul className="mt-2 space-y-1.5">
+            <ul className="mt-2 space-y-2">
               {order.items.map((item) => (
-                <li
-                  key={item.name}
-                  className="flex items-center justify-between gap-3 text-sm text-navy/70"
-                >
-                  <span>{item.name}</span>
-                  <span className="font-medium text-navy">{item.price}</span>
+                <li key={item.name} className="text-sm text-navy/70">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-medium text-navy">
+                      {item.quantity} × {item.name}
+                    </span>
+                    <span className="font-semibold text-navy">
+                      {item.lineTotal}
+                    </span>
+                  </div>
+                  <p className="text-xs text-navy/45">{item.price} each</p>
                 </li>
               ))}
             </ul>

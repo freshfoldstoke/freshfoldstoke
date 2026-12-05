@@ -211,16 +211,23 @@ export function EnquiryTable({ enquiries: allEnquiries }: { enquiries: AdminEnqu
                                 </p>
                               </div>
 
-                              <ul className="mt-3 space-y-1.5">
+                              <ul className="mt-3 space-y-2">
                                 {enquiry.order.items.map((item) => (
                                   <li
                                     key={item.name}
-                                    className="flex items-center justify-between gap-3 text-sm text-navy/70"
+                                    className="text-sm text-navy/70"
                                   >
-                                    <span>{item.name}</span>
-                                    <span className="font-medium text-navy">
-                                      {item.price}
-                                    </span>
+                                    <div className="flex items-center justify-between gap-3">
+                                      <span className="font-medium text-navy">
+                                        {item.quantity} × {item.name}
+                                      </span>
+                                      <span className="font-semibold text-navy">
+                                        {item.lineTotal}
+                                      </span>
+                                    </div>
+                                    <p className="text-xs text-navy/45">
+                                      {item.price} each
+                                    </p>
                                   </li>
                                 ))}
                               </ul>

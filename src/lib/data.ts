@@ -8,7 +8,7 @@
  * keeps `next build` working without a database connection.
  */
 
-import type { OrderClientType, OrderItem } from "@/lib/order-items";
+import type { OrderClientType, OrderLineSnapshot } from "@/lib/order-items";
 import { orderClientTypeLabels } from "@/lib/order-items";
 import { orderStatusFromEnquiryStatus, type OrderStatus } from "@/lib/order-status";
 import { site } from "@/lib/site";
@@ -36,8 +36,8 @@ export interface EnquiryRow {
   /** Google Maps / share link the customer pasted in. */
   location_url?: string | null;
   client_type?: OrderClientType | null;
-  /** `[{ name, pricePence }]` — server-priced snapshot of the order. */
-  items?: OrderItem[] | null;
+  /** `[{ name, pricePence, quantity, lineTotalPence }]` — priced by the API. */
+  items?: OrderLineSnapshot[] | null;
   total_pence?: number | null;
   /** Short reference quoted to the customer, e.g. ORD-3F9C2A. */
   order_ref?: string | null;
@@ -64,6 +64,22 @@ export interface ServiceRow {
   sort_order: number;
 }
 
+/**
+ * One line of an order, ready to render.
+ *
+ * `price` is the unit price and `lineTotal` is `price × quantity` — both already
+ * formatted, because the admin tables never do money maths themselves.
+ */
+export interface AdminOrderItem {
+  name: string;
+  /** Unit price, e.g. "£5.00". */
+  price: string;
+  /** How many were ordered. */
+  quantity: number;
+  /** Unit price × quantity, e.g. "£10.00". */
+  lineTotal: string;
+}
+
 /** Extra details shown for rows submitted from the public `/order` form. */
 export interface AdminEnquiryOrder {
   /** Collection address typed by the customer. */
@@ -72,8 +88,8 @@ export interface AdminEnquiryOrder {
   locationUrl?: string;
   /** "General" or "Commercial". */
   clientType?: string;
-  /** Item name + already-formatted price, e.g. { name: "Shirts", price: "£5.00" }. */
-  items: { name: string; price: string }[];
+  /** Items with quantity and line total, e.g. { name: "Shirts", quantity: 2, … }. */
+  items: AdminOrderItem[];
   /** Already-formatted order total, e.g. "£15.00". */
   total: string;
 }
@@ -116,8 +132,10 @@ export interface AdminOrder {
   date: string;
   /** Raw ISO timestamp (relative times in the detail panel). */
   createdAt: string;
-  /** Item name + already-formatted price. */
-  items: { name: string; price: string }[];
+  /** Items with quantity and line total. */
+  items: AdminOrderItem[];
+  /** Quantity of every line added together — the "N items" badge. */
+  totalQuantity: number;
   /** Already-formatted order total, e.g. "£15.00". */
   total: string;
   totalPence: number;
@@ -176,7 +194,29 @@ export function formatEnquiryDate(isoDate: string): string {
   }).format(date);
 }
 
-/** Map a database row to the admin table view model. */
+/**
+ * Turn the stored order snapshot into display rows.
+ *
+ * Rows written before Phase 3 have no `quantity` / `lineTotalPence`, so a missing
+ * quantity reads as one item and the line total falls back to the unit price.
+ */
+export function toAdminOrderItems(
+  items: OrderLineSnapshot[] | null | undefined,
+): AdminOrderItem[] {
+  return (items ?? []).map((item) => {
+    const quantity =
+      typeof item.quantity === "number" && item.quantity > 0 ? item.quantity : 1;
+    const unitPence = item.pricePence;
+
+    return {
+      name: item.name,
+      price: formatPrice(unitPence),
+      quantity,
+      lineTotal: formatPrice(item.lineTotalPence ?? unitPence * quantity),
+    };
+  });
+}
+
 export function toAdminEnquiry(row: EnquiryRow): AdminEnquiry {
   const isOrder = row.type === "order";
 
@@ -201,10 +241,7 @@ export function toAdminEnquiry(row: EnquiryRow): AdminEnquiry {
           clientType: row.client_type
             ? orderClientTypeLabels[row.client_type]
             : undefined,
-          items: (row.items ?? []).map((item) => ({
-            name: item.name,
-            price: formatPrice(item.pricePence),
-          })),
+          items: toAdminOrderItems(row.items),
           total: formatPrice(row.total_pence ?? 0),
         }
       : undefined,
@@ -219,6 +256,8 @@ export function toAdminOrder(row: EnquiryRow): AdminOrder {
   const clientType: OrderClientType =
     row.client_type === "commercial" ? "commercial" : "general";
 
+  const items = toAdminOrderItems(row.items);
+
   return {
     id: row.id,
     reference:
@@ -229,10 +268,8 @@ export function toAdminOrder(row: EnquiryRow): AdminOrder {
     phone: row.phone?.trim() || "Not provided",
     date: formatEnquiryDate(row.created_at),
     createdAt: row.created_at,
-    items: (row.items ?? []).map((item) => ({
-      name: item.name,
-      price: formatPrice(item.pricePence),
-    })),
+    items,
+    totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),
     total: formatPrice(row.total_pence ?? 0),
     totalPence: row.total_pence ?? 0,
     status: orderStatusFromEnquiryStatus(row.status),

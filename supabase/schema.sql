@@ -182,7 +182,8 @@ create table if not exists public.enquiries (
   address text,
   location_url text,
   client_type text check (client_type in ('general', 'commercial')),
-  -- [{ "name": "Shirts", "pricePence": 500 }] — priced by the API route.
+  -- [{ "name": "Shirts", "pricePence": 500, "quantity": 2, "lineTotalPence": 1000 }]
+  -- — priced by the API route, never by the browser.
   items jsonb,
   total_pence integer check (total_pence is null or total_pence >= 0),
   order_ref text,
@@ -196,7 +197,7 @@ comment on table public.enquiries is
 comment on column public.enquiries.address is
   'Collection address typed into the /order form (orders only).';
 comment on column public.enquiries.items is
-  'Server-priced snapshot of an order: [{ name, pricePence }].';
+  'Server-priced snapshot of an order: [{ name, pricePence, quantity, lineTotalPence }].';
 comment on column public.enquiries.total_pence is
   'Order total in integer pence, recalculated by the API route.';
 
@@ -373,9 +374,11 @@ values
   ('social_instagram', ''),
   ('social_twitter',   ''),
   ('social_youtube',   ''),
-  -- Items + prices on the public /order form (Admin → Settings → "Order items"
-  -- rewrites this JSON row). `src/lib/order-items.ts` is the fallback.
-  ('order_items',     '[{"name":"Pillow","pricePence":500},{"name":"Bed Sheets","pricePence":500},{"name":"Pants","pricePence":500},{"name":"Shirts","pricePence":500},{"name":"Trousers","pricePence":500},{"name":"Duvet","pricePence":500}]')
+  -- Items + rates on the public /order form (Admin → Settings → "Order Items &
+  -- Pricing" rewrites this JSON row). Each item carries a General and a
+  -- Commercial rate; `isActive: false` hides it from /order. `src/lib/order-items.ts`
+  -- is the fallback, and legacy rows that only have `pricePence` still parse.
+  ('order_items',     '[{"name":"Pillow","priceGeneralPence":500,"priceCommercialPence":500,"isActive":true},{"name":"Bed Sheets","priceGeneralPence":500,"priceCommercialPence":500,"isActive":true},{"name":"Pants","priceGeneralPence":500,"priceCommercialPence":500,"isActive":true},{"name":"Shirts","priceGeneralPence":500,"priceCommercialPence":500,"isActive":true},{"name":"Trousers","priceGeneralPence":500,"priceCommercialPence":500,"isActive":true},{"name":"Duvet","priceGeneralPence":500,"priceCommercialPence":500,"isActive":true}]')
 on conflict (key) do nothing;
 
 -- -----------------------------------------------------------------------------

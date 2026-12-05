@@ -9,12 +9,12 @@ import { orderCatalogueSchema } from "@/lib/validation";
 /**
  * `POST /api/admin/order-items` — replaces the order catalogue.
  *
- * Posted by `OrderItemsCard` in Admin → Settings. The list is stored as one
- * JSON row in `site_settings` (key `order_items`), which needs no schema change
- * and is protected by the same RLS policies as the rest of the settings.
+ * Posted by `OrderItemsPricingCard` in Admin → Settings. The list is stored as
+ * one JSON row in `site_settings` (key `order_items`), which needs no schema
+ * change and is protected by the same RLS policies as the rest of the settings.
  *
  * The tag is expired immediately (`{ expire: 0 }`) so the `/order` page and the
- * server-side pricing in `/api/send-enquiry` pick up the new prices on the very
+ * server-side pricing in `/api/send-enquiry` pick up the new rates on the very
  * next request — an admin who saves a price must never see the old one.
  */
 export async function POST(request: Request) {
@@ -47,6 +47,18 @@ export async function POST(request: Request) {
         error:
           parsed.error.issues[0]?.message ??
           "Please check the item list and try again.",
+      },
+      { status: 400 },
+    );
+  }
+
+  // The /order page must never end up empty, so at least one item has to stay
+  // visible — the card checks this too, but the API cannot trust the browser.
+  if (!parsed.data.some((item) => item.isActive)) {
+    return NextResponse.json(
+      {
+        error:
+          "Keep at least one item visible, otherwise the order form has nothing to offer.",
       },
       { status: 400 },
     );
