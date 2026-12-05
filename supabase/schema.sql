@@ -187,6 +187,9 @@ create table if not exists public.enquiries (
   items jsonb,
   total_pence integer check (total_pence is null or total_pence >= 0),
   order_ref text,
+  -- When the shop marked the order delivered (Phase 2, part 4). Admin → Revenue
+  -- totals every order that has a `dispatched_at`, filed under that date.
+  dispatched_at timestamptz,
 
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -200,12 +203,19 @@ comment on column public.enquiries.items is
   'Server-priced snapshot of an order: [{ name, pricePence, quantity, lineTotalPence }].';
 comment on column public.enquiries.total_pence is
   'Order total in integer pence, recalculated by the API route.';
+comment on column public.enquiries.dispatched_at is
+  'When the order was marked Order Dispatched (delivered). Admin → Revenue files the total under this date.';
 
 create index if not exists enquiries_created_at_idx
   on public.enquiries (created_at desc);
 
 create index if not exists enquiries_status_idx
   on public.enquiries (status);
+
+-- Revenue (Phase 2, part 4): delivered orders, newest delivery first.
+create index if not exists enquiries_dispatched_at_idx
+  on public.enquiries (dispatched_at desc)
+  where dispatched_at is not null;
 
 -- The customer quotes this reference back to us ("Track Your Order").
 create unique index if not exists enquiries_order_ref_key
@@ -374,6 +384,9 @@ values
   ('social_instagram', ''),
   ('social_twitter',   ''),
   ('social_youtube',   ''),
+  -- Website colour theme (Admin → Settings → "Website Appearance"): one of
+  -- classic | emerald | sunset | royal. Palettes: src/app/globals.css.
+  ('theme',            'classic'),
   -- Items + rates on the public /order form (Admin → Settings → "Order Items &
   -- Pricing" rewrites this JSON row). Each item carries a General and a
   -- Commercial rate; `isActive: false` hides it from /order. `src/lib/order-items.ts`

@@ -28,6 +28,11 @@ const quickActions = [
     description: "Move an order along and message the customer on WhatsApp.",
   },
   {
+    href: "/admin/revenue",
+    label: "Track revenue",
+    description: "Delivered takings by date, split general and commercial.",
+  },
+  {
     href: "/admin/pricing",
     label: "Update prices",
     description: "Confirm the £TBC rows on the public pricing page.",

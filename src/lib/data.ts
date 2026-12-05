@@ -41,6 +41,12 @@ export interface EnquiryRow {
   total_pence?: number | null;
   /** Short reference quoted to the customer, e.g. ORD-3F9C2A. */
   order_ref?: string | null;
+  /**
+   * When the shop marked the order delivered (stage "Order Dispatched").
+   * Stamped by `updateOrderStatus()` and cleared if the order is moved back.
+   * Missing until `20261205_phase2_revenue_themes.sql` has been run.
+   */
+  dispatched_at?: string | null;
 }
 
 /** Row shape of `public.pricing`. `price_pence` null = price not confirmed. */
@@ -132,6 +138,15 @@ export interface AdminOrder {
   date: string;
   /** Raw ISO timestamp (relative times in the detail panel). */
   createdAt: string;
+  /**
+   * ISO timestamp the shop marked the order delivered — the date Admin → Revenue
+   * files the money under. Undefined until the order reaches "Order Dispatched",
+   * so `deliveredAt ? … : …` decides whether an order counts as revenue.
+   *
+   * Falls back to `createdAt` for orders delivered before the `dispatched_at`
+   * column existed.
+   */
+  deliveredAt?: string;
   /** Items with quantity and line total. */
   items: AdminOrderItem[];
   /** Quantity of every line added together — the "N items" badge. */
@@ -268,6 +283,10 @@ export function toAdminOrder(row: EnquiryRow): AdminOrder {
     phone: row.phone?.trim() || "Not provided",
     date: formatEnquiryDate(row.created_at),
     createdAt: row.created_at,
+    deliveredAt:
+      row.status === "closed"
+        ? (row.dispatched_at?.trim() || row.created_at)
+        : undefined,
     items,
     totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),
     total: formatPrice(row.total_pence ?? 0),

@@ -64,7 +64,8 @@ export const orderStatusMeta: Record<OrderStatus, OrderStatusMeta> = {
   "order-dispatched": {
     label: "Order Dispatched",
     action: "Order Dispatched",
-    description: "Cleaned and on its way back to the customer.",
+    description:
+      "Cleaned and handed back to the customer — this order now counts towards Revenue.",
     className: "bg-sage/15 text-sage-dark",
     enquiryStatus: "closed",
   },

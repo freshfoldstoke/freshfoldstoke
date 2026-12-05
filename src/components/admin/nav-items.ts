@@ -5,6 +5,7 @@ import {
   Settings,
   Sparkles,
   Tags,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -19,6 +20,7 @@ export const adminNavItems: AdminNavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/enquiries", label: "Enquiries", icon: Inbox },
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
+  { href: "/admin/revenue", label: "Revenue", icon: Wallet },
   { href: "/admin/pricing", label: "Pricing", icon: Tags },
   { href: "/admin/services", label: "Services", icon: Sparkles },
   { href: "/admin/settings", label: "Settings", icon: Settings },

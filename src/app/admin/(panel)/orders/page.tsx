@@ -105,7 +105,16 @@ async function OrdersContent() {
         <p className="mt-4 text-xs leading-relaxed text-navy/40">
           Status buttons save the new stage and open WhatsApp with the message
           ready to send. Orders stay in the enquiries inbox as well — reply by
-          email from there if the customer prefers it.
+          email from there if the customer prefers it. Moving an order to{" "}
+          <span className="font-medium text-navy/70">Order Dispatched</span>{" "}
+          stamps the delivery date that{" "}
+          <Link
+            href="/admin/revenue"
+            className="font-semibold text-teal transition-colors hover:text-teal-dark"
+          >
+            Revenue
+          </Link>{" "}
+          totals up.
         </p>
       )}
     </>

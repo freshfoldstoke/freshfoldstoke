@@ -21,6 +21,7 @@ import {
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { OrderItemsPricingCard } from "@/components/admin/OrderItemsPricingCard";
 import { ShowcaseSettingsCard } from "@/components/admin/ShowcaseSettingsCard";
+import { WebsiteAppearanceCard } from "@/components/admin/WebsiteAppearanceCard";
 import { getAdminSiteSettings, getOrderCatalogue } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -108,6 +109,8 @@ async function SettingsContent() {
           </p>
         </div>
       ) : null}
+
+      <WebsiteAppearanceCard theme={settings.theme ?? ""} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-navy/5 bg-white p-5 shadow-sm">

@@ -23,6 +23,7 @@ import { site } from "@/lib/site";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { defaultSiteThemeId, SITE_THEME_KEY } from "@/lib/themes";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
@@ -46,6 +47,9 @@ export interface DataResult<T> {
 }
 
 const ENQUIRY_COLUMNS =
+  "id, type, full_name, business_name, email, phone, postcode, message, status, created_at, address, location_url, client_type, items, total_pence, order_ref, dispatched_at";
+/** Columns that exist before the revenue migration — see `getAdminEnquiries`. */
+const ORDER_ENQUIRY_COLUMNS =
   "id, type, full_name, business_name, email, phone, postcode, message, status, created_at, address, location_url, client_type, items, total_pence, order_ref";
 /** Columns that exist before the Phase 2 migration — see `getAdminEnquiries`. */
 const BASE_ENQUIRY_COLUMNS =
@@ -76,6 +80,9 @@ const fallbackSiteSettings: SiteSettings = {
   social_instagram: site.socials.instagram,
   social_twitter: site.socials.twitter,
   social_youtube: site.socials.youtube,
+  // Website colour theme (Admin → Settings → "Website Appearance"). The root
+  // layout turns this into `<html data-theme="…">`.
+  [SITE_THEME_KEY]: defaultSiteThemeId,
 };
 
 // -----------------------------------------------------------------------------
@@ -232,16 +239,32 @@ export async function getAdminEnquiries(): Promise<DataResult<EnquiryRow>> {
       .select(columns)
       .order("created_at", { ascending: false });
 
-  let { data, error } = await select(ENQUIRY_COLUMNS);
+  // Three tiers, newest column set first. Each fallback drops the columns whose
+  // migration has not been run yet so real enquiries keep showing up instead of
+  // the whole table failing:
+  //   1. everything, including `dispatched_at` (revenue)
+  //   2. Phase 2 order columns, no `dispatched_at`
+  //   3. the original enquiry columns only
+  const columnSets = [
+    ENQUIRY_COLUMNS,
+    ORDER_ENQUIRY_COLUMNS,
+    BASE_ENQUIRY_COLUMNS,
+  ];
 
-  // The order columns arrive with the Phase 2 migration. Until it is applied,
-  // fall back to the original columns so real enquiries still show up.
-  if (error) {
+  let data: unknown[] | null = null;
+  let error: { message: string } | null = null;
+
+  for (const columns of columnSets) {
+    const result = await select(columns);
+    data = result.data as unknown[] | null;
+    error = result.error;
+
+    if (!error) break;
+
     console.warn(
-      "[supabase] getAdminEnquiries: order columns unavailable, retrying:",
+      "[supabase] getAdminEnquiries: a later column set is unavailable, retrying:",
       error.message,
     );
-    ({ data, error } = await select(BASE_ENQUIRY_COLUMNS));
   }
 
   if (error) {
@@ -372,6 +395,12 @@ export async function saveEnquiry(enquiry: NewEnquiry): Promise<boolean> {
  *
  * The four order stages live in the existing `status` column (mapped in
  * `src/lib/order-status.ts`), so the buttons work without a schema change.
+ *
+ * Marking an order **Order Dispatched** (the delivered stage) also stamps
+ * `dispatched_at`, which is the date the Revenue page files the money under.
+ * Moving an order back clears the stamp again, so a correction removes the
+ * revenue instead of leaving it behind.
+ *
  * Returns `false` when the write did not happen — the API route then tells the
  * admin instead of pretending the customer has been updated.
  */
@@ -386,18 +415,56 @@ export async function updateOrderStatus(
     return false;
   }
 
-  const { error } = await supabase
-    .from("enquiries")
-    .update({ status: orderStatusToEnquiryStatus(status) })
-    .eq("id", id)
-    .eq("type", "order");
+  const enquiryStatus = orderStatusToEnquiryStatus(status);
 
-  if (error) {
-    console.error("[supabase] updateOrderStatus failed:", error);
+  const write = (payload: Record<string, unknown>) =>
+    supabase
+      .from("enquiries")
+      .update(payload)
+      .eq("id", id)
+      .eq("type", "order");
+
+  const { error } = await write({
+    status: enquiryStatus,
+    dispatched_at: status === "order-dispatched" ? new Date().toISOString() : null,
+  });
+
+  if (!error) return true;
+
+  // Before `20261205_phase2_revenue_themes.sql` has been run the column does not
+  // exist yet. Save the stage on its own so the order workflow keeps working —
+  // that order simply carries no delivery date in the revenue report.
+  if (isMissingColumn(error, "dispatched_at")) {
+    console.warn(
+      "[supabase] updateOrderStatus: dispatched_at is missing, saving the stage only:",
+      error.message,
+    );
+
+    const retry = await write({ status: enquiryStatus });
+
+    if (!retry.error) return true;
+
+    console.error("[supabase] updateOrderStatus failed:", retry.error);
     return false;
   }
 
-  return true;
+  console.error("[supabase] updateOrderStatus failed:", error);
+  return false;
+}
+
+/**
+ * True when PostgREST rejected the write because a column does not exist yet
+ * (the migration adding it has not been run).
+ */
+function isMissingColumn(
+  error: { message: string; code?: string },
+  column: string,
+): boolean {
+  return (
+    error.code === "PGRST204" ||
+    (error.message.includes(column) &&
+      /column|schema cache/i.test(error.message))
+  );
 }
 
 /**
@@ -430,5 +497,35 @@ export async function saveOrderCatalogue(
   }
 
   return items;
+}
+
+/**
+ * Upsert one `site_settings` row by key.
+ *
+ * Used by the small "one switch per row" settings — currently the website theme
+ * (`theme`). Returns `false` when Supabase is not configured or the write failed,
+ * so the API route can tell the admin instead of pretending the change stuck.
+ */
+export async function saveSiteSetting(
+  key: string,
+  value: string,
+): Promise<boolean> {
+  const supabase = await getAdminReadClient();
+
+  if (!supabase) {
+    console.warn(`[supabase] Not configured — "${key}" not saved.`);
+    return false;
+  }
+
+  const { error } = await supabase
+    .from("site_settings")
+    .upsert({ key, value }, { onConflict: "key" });
+
+  if (error) {
+    console.error(`[supabase] saveSiteSetting("${key}") failed:`, error);
+    return false;
+  }
+
+  return true;
 }
 

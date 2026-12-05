@@ -1,27 +1,85 @@
 @import "tailwindcss";
 
+/* -----------------------------------------------------------------------------
+   FreshFold Stoke brand palette — themeable.
+
+   Every brand colour is a plain CSS variable (`--ff-*`) that the utility classes
+   read through the `@theme inline` block below. Because the utilities keep the
+   variable reference (`background-color: var(--ff-teal)`), swapping the four
+   palette variables on <html> re-skins the whole site instantly — no rebuild and
+   no second Tailwind config.
+
+   The tokens keep their historical names (`teal` = primary accent, `sage` =
+   secondary accent, `navy` = dark ink / sidebar) so existing markup did not have
+   to change; only the values differ per theme.
+
+   Admin → Settings → "Website Appearance" writes `site_settings.theme`, the root
+   layout puts it on <html data-theme="…">, and `src/lib/themes.ts` holds the same
+   list for the picker. "classic" is the original palette and the fallback.
+------------------------------------------------------------------------------ */
+
+/* Classic (default) — navy ink with the blue primary. */
 :root {
-  --background: #f8f9fa;
-  --foreground: #1c2a38;
+  --ff-bg: #f8f9fa;
+  --ff-navy: #1c2a38;
+  --ff-navy-light: #2b3a4a;
+  --ff-teal: #4a90e2;
+  --ff-teal-dark: #3a78c2;
+  --ff-sage: #8a9a5b;
+  --ff-sage-dark: #6f7f47;
+
+  --background: var(--ff-bg);
+  --foreground: var(--ff-navy);
 }
 
-/* Map font/background CSS variables to utility tokens. */
+/* Emerald — deep green ink with an emerald primary and gold accent. */
+[data-theme="emerald"] {
+  --ff-bg: #f6faf8;
+  --ff-navy: #10241c;
+  --ff-navy-light: #1a3329;
+  --ff-teal: #0f9f6e;
+  --ff-teal-dark: #0c7c56;
+  --ff-sage: #b58a3c;
+  --ff-sage-dark: #8f682a;
+}
+
+/* Sunset — warm brown ink with an orange primary and teal accent. */
+[data-theme="sunset"] {
+  --ff-bg: #fdf7f2;
+  --ff-navy: #2b1a12;
+  --ff-navy-light: #40281c;
+  --ff-teal: #e2632a;
+  --ff-teal-dark: #bf4d1a;
+  --ff-sage: #0f766e;
+  --ff-sage-dark: #0b5f58;
+}
+
+/* Royal — deep purple ink with a violet primary and jade accent. */
+[data-theme="royal"] {
+  --ff-bg: #f9f7fd;
+  --ff-navy: #1d1230;
+  --ff-navy-light: #2d1c4b;
+  --ff-teal: #7c3aed;
+  --ff-teal-dark: #6528d7;
+  --ff-sage: #0e9488;
+  --ff-sage-dark: #0b7268;
+}
+
+/* Map the brand + font CSS variables to Tailwind utility tokens.
+   `inline` keeps the variable reference in the generated CSS, which is what
+   makes the runtime theme switch work. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-bg: var(--ff-bg);
+  --color-navy: var(--ff-navy);
+  --color-navy-light: var(--ff-navy-light);
+  --color-teal: var(--ff-teal);
+  --color-teal-dark: var(--ff-teal-dark);
+  --color-sage: var(--ff-sage);
+  --color-sage-dark: var(--ff-sage-dark);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-/* FreshFold Stoke brand palette (functional tokens for Tailwind v4). */
-@theme {
-  --color-bg: #f8f9fa;
-  --color-navy: #1c2a38;
-  --color-navy-light: #2b3a4a;
-  --color-teal: #4a90e2;
-  --color-teal-dark: #3a78c2;
-  --color-sage: #8a9a5b;
-  --color-sage-dark: #6f7f47;
 }
 
 body {

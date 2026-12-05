@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_ITEM_QUANTITY } from "@/lib/order-items";
+import { siteThemeIds } from "@/lib/themes";
 
 /**
  * Shared validation schemas.
@@ -142,3 +143,17 @@ export const orderCatalogueSchema = z
   );
 
 export type OrderCatalogueInput = z.infer<typeof orderCatalogueSchema>;
+
+/**
+ * Admin → Settings → "Website Appearance".
+ *
+ * Only the ids shipped in `src/lib/themes.ts` can be written, so a bad payload
+ * can never leave `<html data-theme>` pointing at a palette that does not exist
+ * (the root layout would silently fall back to Classic, hiding the mistake).
+ */
+export const siteThemeUpdateSchema = z.object({
+  theme: z.enum(siteThemeIds),
+});
+
+export type SiteThemeUpdateInput = z.infer<typeof siteThemeUpdateSchema>;
+
